@@ -2,7 +2,7 @@
 
 ## Lần đầu
 
-Cần Docker Engine đang chạy và tài khoản có quyền dùng Docker, Compose hỗ trợ secrets từ môi trường, healthcheck start_interval và up --wait. Máy đã thử dùng Engine 29.9.1 và Compose 5.6.0. Các script Bash dùng Git, OpenSSL, ss và bộ lệnh GNU của Ubuntu. Phần lọc log và kiểm thử còn dùng python3, curl và jq. Cần Flutter trên PATH hoặc ở ~/development/flutter/bin nếu phải build Web. Cần mạng để tải image và các gói chưa có trong cache.
+Cần Docker Engine đang chạy và tài khoản có quyền dùng Docker, Compose hỗ trợ secrets từ môi trường, healthcheck start_interval và up --wait. Máy đã thử dùng Engine 29.9.1 và Compose 5.6.0. Các script Bash dùng Git, OpenSSL, flock, ss và bộ lệnh GNU của Ubuntu. Kiểm tra và build Web cần Python 3.11+, rsync và Flutter trên PATH hoặc ở ~/development/flutter/bin. Phần kiểm thử tích hợp cần thêm curl và jq. Cần mạng để tải image và các gói chưa có trong cache.
 
 ```bash
 cd ~/Projects/moment
@@ -28,8 +28,9 @@ Mở [Flutter Web](http://localhost:8080/), [Health API](http://localhost:8080/a
 | `./scripts/infra-stop.sh` | Dừng bốn service. Giữ container, volume, network và .env |
 | `./scripts/verify-infra.sh --read-only` | Kiểm tra khi đang dùng dịch vụ, bỏ qua các bước restart, stop và chạy lại up |
 | `./scripts/verify-infra.sh` | Chạy 20 phép kiểm tra tích hợp, có bước gián đoạn tạm thời |
+| `python3 scripts/tests/test_infra.py` | Chạy hồi quy trong thư mục tạm bằng Docker CLI và Flutter giả, dùng rsync thật |
 
-Thư viện [infra-common.sh](../../scripts/infra-common.sh) dùng chung cho sáu lệnh, gồm tìm root, kiểm tra .env, tên project và cổng. Không cần chạy riêng. Có thể gọi từ thư mục khác bằng đường dẫn đầy đủ, ví dụ `~/Projects/moment/scripts/infra-status.sh`.
+Thư viện [infra-common.sh](../../scripts/infra-common.sh) dùng chung cho các lệnh, gồm tìm root, kiểm tra .env, tên project và cổng. Các lệnh hạ tầng và verify-frontend.sh khóa thư mục infra/docker bằng flock. Nếu gặp BLOCKED do lệnh khác đang chạy, chờ lệnh đó xong. Lệnh Compose hoặc Flutter gọi trực tiếp ngoài script không dùng khóa này. Với cụm từ Phase 05.2, [tạo dấu volume](08_ENVIRONMENT_AND_SECRETS.md) trước khi bỏ container cũ.
 
 ## Kiểm tra tích hợp
 
@@ -55,6 +56,6 @@ curl -fsS http://localhost:5678/healthz/readiness
 ## Sau khi thay đổi
 
 - Sửa mã API, Dockerfile hoặc lockfile rồi dùng infra-up.sh để kiểm tra lại đầu vào build.
-- Sửa giao diện rồi dùng infra-up.sh. Nếu đã thay đổi giờ file, xóa hoặc đổi tên asset, chủ động chạy `(cd frontend && flutter build web)` và khởi động lại Caddy bằng infra-restart.sh để đảm bảo mount đúng thư mục.
+- Sửa giao diện rồi dùng infra-up.sh. Lần đầu sau nâng cấp sẽ build một lần. Những lần sau script so sánh SHA-256 của đầu vào, SDK và bản Web đã xuất. Dùng verify-frontend.sh khi muốn kiểm thử và buộc biên dịch lại. Cả hai lệnh đều giữ thư mục Caddy đang đọc.
 - Khi thay đổi Caddyfile, dùng infra-restart.sh để đọc lại. Khi đổi port trong .env, dùng infra-up.sh để áp cấu hình mới.
 - Dùng infra-stop.sh lúc học xong. Lệnh này không dừng Nginx, Docker daemon hay hai tiến trình phát triển trên cổng 3000 và 5173.

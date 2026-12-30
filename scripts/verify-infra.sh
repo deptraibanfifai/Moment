@@ -235,6 +235,7 @@ else
 fi
 test_id=18
 git check-ignore -q infra/docker/.env
+git check-ignore -q infra/docker/.env.volumes
 git diff --check >/dev/null
 git diff --cached --check >/dev/null
 python3 - <<'PY'
@@ -266,7 +267,8 @@ if ((read_only)); then
   echo 'TEST 19 SKIPPED — Không chạy up hoặc tạo lại container.'
 else
   env_before="$(sha256sum "$ENV_FILE")"
-  "$ROOT/scripts/infra-up.sh" >/dev/null 2>&1
+  source "$ROOT/scripts/infra-up.sh"
+  infra_up >/dev/null 2>&1
   [[ "$(containers)" == "$before" && "$(sha256sum "$ENV_FILE")" == "$env_before" ]]
   [[ "$(sqlite_marker)" == "$sqlite" && "$(db_marker)" == "$marker" ]]
   pass 'Chạy lại up giữ nguyên bốn ID, credential và dữ liệu'

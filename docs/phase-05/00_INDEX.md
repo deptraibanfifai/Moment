@@ -16,5 +16,6 @@ Mốc 30/12/2026. Trên Ubuntu, chạy `./scripts/infra-up.sh` từ root, mở [
 | [10 · Xử lý sự cố](10_TROUBLESHOOTING.md) | Xử lý lỗi an toàn mà vẫn giữ dữ liệu? |
 | [11 · Báo cáo](11_VALIDATION_REPORT.md) | Đã kiểm tra thực tế những gì? |
 | [12 · Rà soát Phase 05.1](12_INFRASTRUCTURE_REVIEW.md) | Đã sửa gì trước commit, kiểm tra không gián đoạn ra sao và phải chuẩn bị gì cho Prisma? |
+| [13 · Hoàn thiện Phase 05.3](13_FINAL_HARDENING.md) | Xác minh volume khi mất container, khôi phục cấu hình và cập nhật Web qua Caddy thế nào? |
 
 [README dự án](../../README.md) · [Kiến trúc tổng thể](../05_SYSTEM_ARCHITECTURE.md) · [Giới hạn thiết kế dữ liệu](../phase-04/DATABASE_REVIEW.md). Phase 06 chưa bắt đầu.

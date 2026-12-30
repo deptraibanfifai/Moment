@@ -19,16 +19,26 @@ Tệp chỉ hỗ trợ các dòng KEY=value đơn giản, không cần nháy ho�
 ## Kiểm tra an toàn
 
 ```bash
-stat -c '%a %n' infra/docker/.env
-git check-ignore -v infra/docker/.env
+stat -c '%a %n' infra/docker/.env{,.volumes}
+git check-ignore -v infra/docker/.env{,.volumes}
 docker compose -p moment --env-file infra/docker/.env -f infra/docker/compose.dev.yaml config --quiet
 ```
 
 Dùng config --quiet, tránh đưa toàn bộ cấu hình đã nội suy, dump môi trường hoặc log thô lên Git hay chat. Không bật set -x khi xử lý bí mật. Kiểm tra theo mẫu không thay thế việc đọc diff.
 
-## Khi cần đổi biến
+## Dấu đối chiếu volume
 
-Trước khi up, restart hoặc verify, script đối chiếu bốn secret trong .env với file tương ứng trong các container còn tồn tại, kể cả khi đã dừng. Nếu không khớp hoặc không đọc được, script trả BLOCKED. Kiểm tra lại bản .env gốc và quyền truy cập Docker. Bước này không xác minh mật khẩu đã lưu trong catalog PostgreSQL. Khi chỉ còn volume và không còn container để đối chiếu, phải giữ đúng bộ khóa gốc.
+Trước khi up, restart hoặc verify, script kiểm tra nhãn Compose, mount và bốn file secret trong container còn tồn tại, kể cả khi đã dừng. Khi dịch vụ chạy, script thử đăng nhập TCP vào DB bằng ba role và đối chiếu khóa trong cấu hình n8n. Sau khi up hoặc restart thành công và xác minh được cả hai dịch vụ, script tạo `infra/docker/.env.volumes` nếu chưa có. Tệp này có quyền 600 và được Git bỏ qua theo mẫu `.env.*`.
+
+Với cụm cũ đang chạy đủ dịch vụ, có thể tạo dấu lần đầu từ root mà không cần restart. Lệnh dưới chỉ ghi tệp cục bộ nếu chưa có và tất cả kiểm tra đều đạt.
+
+```bash
+(source scripts/infra-common.sh && infra_init && infra_check_secrets record)
+```
+
+Tệp chứa một SHA-256 gắn bốn secret, tên DB, tên role với Docker Engine và hai volume. Khi container đã mất, `infra-up.sh` chỉ sử dụng lại hai volume nếu dấu khớp. Nếu có sai lệch, dừng để [xác minh bản sao và khôi phục](13_FINAL_HARDENING.md). Giữ bản sao dấu trong nơi an toàn. Không thể phục hồi secret từ dấu này. `verify-infra.sh --read-only` không tạo hoặc sửa dấu.
+
+## Khi cần đổi biến
 
 Có thể sửa cổng host rồi chạy infra-up.sh. Port của backend trong Docker vẫn là 3000, trùng số với backend dev nhưng nằm trong namespace mạng khác. Tệp backend/.env phục vụ tiến trình dev độc lập.
 

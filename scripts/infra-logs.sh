@@ -14,6 +14,8 @@ with open("infra/docker/.env") as f:
 for line in sys.stdin:
     for secret in secrets:
         line = line.replace(secret, "[ẩn]")
+    # Khóa 32 byte do infra_create_env sinh có thể thuộc bản .env cũ.
+    line = re.sub(r"(?i)[a-f0-9]{64}", "[ẩn]", line)
     if re.search(r"password|authorization|bearer |cookie|token|secret|credential|encryption.key|api[ _-]?key|webhook|://\S+:\S+@|[?&][\w.-]+=",line,re.I):
         line = "[đã ẩn dòng có thể chứa thông tin riêng]\n"
     print(line,end="")

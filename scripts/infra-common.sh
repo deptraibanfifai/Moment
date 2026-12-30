@@ -4,15 +4,29 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
 ENV_FILE="$ROOT/infra/docker/.env"
+VOLUME_RECORD="$ENV_FILE.volumes"
 COMPOSE_FILE="$ROOT/infra/docker/compose.dev.yaml"
 SERVICES=(postgres backend n8n caddy)
+declare -A INFRA_IDS=() INFRA_STATES=()
 
 infra_blocked() {
   printf 'BLOCKED — %s\n' "$*" >&2
   exit 2
 }
 
+infra_lock() {
+  # Khóa thư mục ổn định, không tạo lockfile trong lần kiểm tra chỉ đọc.
+  exec {infra_fd}< "$ROOT/infra/docker"
+  flock -n "$infra_fd" || infra_blocked 'Lệnh hạ tầng Moment khác đang chạy hoặc không khóa được thư mục.'
+}
+
+infra_env_unchanged() {
+  [[ ! -L "$ENV_FILE" && -O "$ENV_FILE" && "$(stat -c %a "$ENV_FILE")" == 600 &&
+     "$(sha256sum < "$ENV_FILE")" == "$ENV_DIGEST" ]] || infra_blocked '.env đã thay đổi. Kiểm tra rồi chạy lại.'
+}
+
 infra_compose() {
+  infra_env_unchanged
   docker compose --project-name moment --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
 }
 
@@ -22,10 +36,8 @@ infra_create_env() (
   local line random
   local -a lines=()
   command -v openssl >/dev/null || infra_blocked 'Cần OpenSSL để tạo khóa ngẫu nhiên.'
-  if docker volume inspect moment_postgres_data >/dev/null 2>&1 ||
-     docker volume inspect moment_n8n_data >/dev/null 2>&1; then
-    infra_blocked 'Đã có volume. Khôi phục .env gốc để giữ đúng khóa.'
-  fi
+  [[ "$INFRA_EXISTS" == 0 && ! -e "$VOLUME_RECORD" && ! -L "$VOLUME_RECORD" ]] ||
+    infra_blocked 'Đã có tài nguyên hoặc dấu volume. Khôi phục .env gốc để giữ đúng khóa.'
   while IFS= read -r line; do
     if [[ "$line" == *=CHANGE_ME ]]; then
       random="$(openssl rand -hex 32)" || infra_blocked 'Không tạo được khóa. Chưa ghi .env.'
@@ -38,38 +50,59 @@ infra_create_env() (
 )
 
 infra_ownership() {
-  local paths id file kind name owner
-  paths="$(docker ps -a --filter label=com.docker.compose.project=moment --format '{{.ID}}|{{.Label "com.docker.compose.project.config_files"}}')"
-  while IFS='|' read -r id file; do
-    [[ -z "$id" || "$file" == "$COMPOSE_FILE" ]] || infra_blocked 'Container moment thiếu nhãn hoặc dùng Compose file khác.'
+  local paths id file service state kind name owner logical
+  INFRA_EXISTS=0
+  DATA_VOLUMES=0
+  INFRA_IDS=()
+  INFRA_STATES=()
+  paths="$(docker ps -a --no-trunc --filter label=com.docker.compose.project=moment \
+    --format '{{.ID}}|{{.Label "com.docker.compose.project.config_files"}}|{{.Label "com.docker.compose.service"}}|{{.State}}' 2>/dev/null)" ||
+    infra_blocked 'Docker không liệt kê được container.'
+  while IFS='|' read -r id file service state; do
+    [[ -n "$id" ]] || continue
+    [[ "$file" == "$COMPOSE_FILE" && "$service" =~ ^(postgres|backend|n8n|caddy)$ && -z "${INFRA_IDS[$service]:-}" ]] ||
+      infra_blocked 'Container moment trùng service, sai nhãn hoặc dùng Compose file khác.'
+    INFRA_EXISTS=1
+    INFRA_IDS[$service]="$id"
+    INFRA_STATES[$service]="$state"
   done <<< "$paths"
   for kind in network volume; do
-    paths="$(docker "$kind" ls --format '{{.Name}} {{.Label "com.docker.compose.project"}}')"
-    while read -r name owner; do
-      case "$name" in
-        moment_edge|moment_data|moment_automation|moment_postgres_data|moment_n8n_data|moment_caddy_data|moment_caddy_config)
-          [[ "$owner" == moment ]] || infra_blocked "$kind $name không thuộc project moment." ;;
+    paths="$(docker "$kind" ls --format '{{.Name}}|{{.Label "com.docker.compose.project"}}|{{.Label "com.docker.compose.'"$kind"'"}}' 2>/dev/null)" ||
+      infra_blocked "Docker không liệt kê được $kind."
+    while IFS='|' read -r name owner logical; do
+      case "$kind/$name" in
+        network/moment_edge|network/moment_data|network/moment_automation|\
+        volume/moment_postgres_data|volume/moment_n8n_data|volume/moment_caddy_data|volume/moment_caddy_config)
+          [[ "$owner" == moment && "$logical" == "${name#moment_}" ]] ||
+            infra_blocked "$kind $name không đúng nhãn Compose của Moment."
+          INFRA_EXISTS=1
+          if [[ "$logical" == postgres_data || "$logical" == n8n_data ]]; then ((++DATA_VOLUMES)); fi ;;
       esac
     done <<< "$paths"
   done
 }
 
 infra_init() {
-  unset COMPOSE_REMOVE_ORPHANS
-  command -v docker >/dev/null && docker compose version >/dev/null &&
+  infra_lock
+  unset COMPOSE_REMOVE_ORPHANS COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE
+  command -v docker >/dev/null && docker compose version >/dev/null 2>&1 &&
     timeout 10 docker info >/dev/null 2>&1 || infra_blocked 'Cần Docker Engine đang chạy và Docker Compose.'
   infra_ownership
-  git check-ignore -q -- infra/docker/.env || infra_blocked 'Kiểm tra .gitignore cho infra/docker/.env.'
+  git check-ignore -q -- "$ENV_FILE" && git check-ignore -q -- "$VOLUME_RECORD" ||
+    infra_blocked 'Kiểm tra .gitignore cho .env và .env.volumes.'
   [[ ! -L "$ENV_FILE" ]] || infra_blocked '.env không được là symlink.'
   if [[ ! -e "$ENV_FILE" && "${1:-}" == create ]]; then infra_create_env; fi
   [[ -f "$ENV_FILE" && -O "$ENV_FILE" ]] || infra_blocked 'Cần .env cục bộ. Chạy infra-up.sh lần đầu.'
   [[ "$(stat -c %a "$ENV_FILE")" == 600 ]] || infra_blocked 'Cần chmod 600 infra/docker/.env.'
+  ENV_DIGEST="$(sha256sum < "$ENV_FILE")"
   # Không source nội dung .env và không để biến trong shell ghi đè cấu hình.
-  local key value
+  local line key value
   local -A seen=()
-  while IFS='=' read -r key value || [[ -n "$key" ]]; do
-    [[ -n "$key" && "$key" != \#* ]] || continue
-    [[ "$key" =~ ^[A-Z_0-9]+$ ]] && grep -q "^$key=" "$ENV_FILE.example" ||
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ -n "$line" && "$line" != \#* ]] || continue
+    key="${line%%=*}"
+    value="${line#*=}"
+    [[ "$line" == *=* && "$key" =~ ^[A-Z_0-9]+$ ]] && grep -q "^$key=" "$ENV_FILE.example" ||
       infra_blocked 'Biến không hợp lệ trong .env.'
     [[ -z "${seen[$key]:-}" && "$value" =~ ^[A-Za-z0-9_./-]+$ ]] ||
       infra_blocked "Kiểm tra dòng $key trong .env."
@@ -95,29 +128,10 @@ infra_init() {
   [[ "$MOMENT_DB_USER" != "$MOMENT_MIGRATION_USER" && "$MOMENT_DB_USER" != "$POSTGRES_USER" &&
      "$MOMENT_MIGRATION_USER" != "$POSTGRES_USER" && "$POSTGRES_DB" != postgres && "$POSTGRES_DB" != template[01] ]] ||
     infra_blocked 'Dùng DB riêng và ba role khác nhau.'
-  infra_compose config --quiet
+  infra_compose config --quiet 2>/dev/null || infra_blocked 'Docker Compose config không hợp lệ.'
 }
 
-# Compose không tự đồng bộ mật khẩu DB và khóa n8n đã lưu khi đổi .env.
-infra_check_secrets() {
-  local service id target file key
-  for service in postgres n8n; do
-    id="$(infra_compose ps --all --quiet "$service")"
-    [[ -n "$id" ]] || continue
-    while read -r target file key; do
-      [[ "$target" == "$service" ]] || continue
-      if ! docker cp "$id:/run/secrets/$file" - | tar -xO |
-        cmp -s - <(awk -F= -v k="$key" '$1==k {printf "%s",$2}' "$ENV_FILE"); then
-        infra_blocked "Không xác nhận được $key khớp container $service. Kiểm tra bản .env gốc trước khi tiếp tục."
-      fi
-    done <<'SECRETS'
-postgres admin_password POSTGRES_PASSWORD
-postgres app_password MOMENT_DB_PASSWORD
-postgres migration_password MOMENT_MIGRATION_PASSWORD
-n8n n8n_key N8N_ENCRYPTION_KEY
-SECRETS
-  done
-}
+source "$ROOT/scripts/infra-volumes.sh"
 
 infra_ports() {
   local service port active listeners
@@ -127,7 +141,8 @@ infra_ports() {
     port="${ports[$service]}"
     [[ -z "${used[$port]:-}" ]] || infra_blocked "Trùng cổng $port trong .env."
     used[$port]=1
-    active="$(docker ps --filter label=com.docker.compose.project=moment --filter "label=com.docker.compose.service=$service" --format '{{.Ports}}')"
+    active="$(docker ps --filter label=com.docker.compose.project=moment --filter "label=com.docker.compose.service=$service" --format '{{.Ports}}' 2>/dev/null)" ||
+      infra_blocked "Docker không kiểm tra được cổng $service."
     [[ "$active" == *"127.0.0.1:$port->"* ]] && continue
     listeners="$(ss -Hltn "sport = :$port")" || infra_blocked "Không kiểm tra được cổng $port bằng ss."
     [[ -z "$listeners" ]] || infra_blocked "Cổng $port đã được dùng bên ngoài $service."

@@ -23,6 +23,10 @@ Khối route giữ thứ tự xử lý. Caddy dùng reverse_proxy mà không str
 
 `/srv` là bind mount chỉ đọc từ frontend/build/web. Chỉ đường dẫn giao diện mới có fallback về index.html để ứng dụng một trang (SPA) tự xử lý khi người dùng tải lại. Asset thiếu phải trả 404. Không đặt bí mật hoặc hình riêng trong Web build. Cấu hình bật zstd và gzip, bỏ URI và header khỏi access log để tránh ghi query, cookie và token.
 
+## Cập nhật Web
+
+Chạy `./scripts/infra-up.sh` từ root. Script build vào thư mục tạm, kiểm tra kết quả rồi đồng bộ file vào chính thư mục đang mount. Nếu thay cả thư mục từ bên ngoài, container có thể vẫn đọc inode cũ. Trên Ubuntu với Docker Engine cục bộ, script so sánh device và inode. Khi phát hiện lệch, script chỉ tạo lại Caddy với `--no-deps`. Cập nhật nội dung thông thường giữ nguyên mount. Xem [kết quả thử](13_FINAL_HARDENING.md).
+
 ## Kiểm tra
 
 ```bash

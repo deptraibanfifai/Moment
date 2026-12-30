@@ -8,8 +8,10 @@ Bắt đầu bằng `./scripts/infra-status.sh` và xem log đúng service. Khô
 | Project moment dùng file Compose khác | Xác nhận đúng thư mục và bản sao repository. Kiểm tra nhãn com.docker.compose.project.config_files trước khi thao tác. Không chiếm tài nguyên trùng tên |
 | Port already in use | Xem `ss -ltnp`. Giữ nguyên ứng dụng khác, đổi một trong POSTGRES_HOST_PORT, N8N_PORT hoặc CADDY_PORT rồi chạy up. Tránh 80, 443, 3000 và 5173 |
 | Thiếu .env khi đã có volume | Khôi phục đúng bản .env cũ bằng phương thức an toàn. Xác nhận quyền 600. Không tạo khóa mới cho dữ liệu cũ |
+| Dấu volume khác hoặc thiếu container | Kiểm tra Docker context, tên, nhãn, thời điểm tạo volume và bộ sao lưu tương ứng theo [quy trình khôi phục](13_FINAL_HARDENING.md). Không xóa dấu để bỏ qua lỗi |
+| Docker không liệt kê hoặc inspect được tài nguyên | Kiểm tra daemon, context và quyền Docker. Không suy ra volume đã mất từ lỗi CLI |
 | PostgreSQL healthy nhưng role bị từ chối | Kiểm test 02 và [đăng nhập TCP](03_POSTGRESQL_SETUP.md). Init chỉ chạy khi data directory trống. Xác minh DB, role và mật khẩu tương ứng với lần khởi tạo |
-| Web trống hoặc thiếu asset | Kiểm tra frontend/build/web/index.html, main.dart.js, quyền đọc và base href. Build lại nếu cần, chạy up. Kiểm tra mạng khi trình duyệt cần tải tài nguyên ngoài |
+| Web trống hoặc thiếu asset | Kiểm tra dung lượng đĩa, Flutter, Python, rsync và quyền đọc. Chạy infra-up.sh để đối chiếu toàn bộ output, sau đó verify-infra.sh --read-only. Kiểm tra base href và mạng khi trình duyệt cần tải tài nguyên ngoài |
 | Caddy trả 502 | Kiểm tra backend healthy và cùng mạng edge. Dùng backend:3000 và giữ /api. Cổng 3000 trên Ubuntu là tiến trình khác |
 | API lạ trả index.html | Kiểm thứ tự route trong Caddyfile. Phải từ chối namespace API sau các route cho phép và trước SPA. Khởi động lại Caddy rồi chạy test 08–09 |
 | n8n chưa ready | Lần đầu n8n tạo cấu trúc SQLite riêng. Chờ xong trước khi mở editor. Kiểm dung lượng volume, khóa mã hóa và quyền nếu quá lâu |

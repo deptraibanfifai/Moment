@@ -6,7 +6,7 @@ Moment là đồ án xây dựng ứng dụng chia sẻ ảnh riêng tư giữa 
 
 ## Chạy hạ tầng cục bộ
 
-Cần Docker Engine đang chạy, Compose hiện đại, Bash, Git, OpenSSL và Flutter trên PATH để tạo bản Web lần đầu. Để kiểm tra toàn bộ cần thêm Python 3, curl và jq. Xem [các lệnh và điều kiện](docs/phase-05/09_DEVELOPER_COMMANDS.md).
+Cần Docker Engine đang chạy, Compose hiện đại, Bash, Git, OpenSSL, flock, Python 3.11+, rsync và Flutter để kiểm tra và build Web. Bộ kiểm tra tích hợp còn dùng curl và jq. Xem [các lệnh và điều kiện](docs/phase-05/09_DEVELOPER_COMMANDS.md).
 
 ```bash
 cd ~/Projects/moment
@@ -14,7 +14,9 @@ cd ~/Projects/moment
 ./scripts/infra-status.sh
 ```
 
-Mở [Flutter qua Caddy](http://localhost:8080/), [Health API](http://localhost:8080/api/health) hoặc [n8n](http://localhost:5678/). Lần đầu, [tạo Owner n8n](docs/phase-05/05_N8N_SETUP.md) và giữ an toàn `infra/docker/.env` do script tạo. Dừng bằng `./scripts/infra-stop.sh` để giữ dữ liệu. Bộ `./scripts/verify-infra.sh` sẽ khởi động lại PostgreSQL và tạm dừng n8n trong lúc kiểm tra.
+Mở [Flutter qua Caddy](http://localhost:8080/), [Health API](http://localhost:8080/api/health) hoặc [n8n](http://localhost:5678/). Lần đầu, [tạo Owner n8n](docs/phase-05/05_N8N_SETUP.md) và bảo quản `infra/docker/.env` cùng dấu đối chiếu `.env.volumes`. Đọc [hướng dẫn khôi phục](docs/phase-05/13_FINAL_HARDENING.md) trước khi thay volume.
+
+Kiểm tra khi đang làm việc bằng `./scripts/verify-infra.sh --read-only`. Lệnh không có cờ này sẽ restart PostgreSQL, restart và tạm dừng n8n. Khi cần dừng cả cụm và giữ dữ liệu, dùng `./scripts/infra-stop.sh`.
 
 ## Kiến trúc
 
