@@ -1,0 +1,41 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>uri delete
+				resp_headers delete
+			}
+		}
+	}
+
+	@publicHealth {
+		method GET HEAD
+		path /api/health
+	}
+	@reserved path_regexp reserved (?i)^/(api|internal|admin|management|metrics|debug|swagger|docs|n8n|rest|webhook|webhook-test|healthz|storage|private|private[-_]storage|private[-_]media|files|uploads|media|media-uploads|config|actuator|workflows|socket[.]io)(/|$)
+	@hidden path_regexp hidden (^|/)[.]
+	@asset path_regexp asset (^/(assets|canvaskit|icons)/|[.][^/]+$)
+	@read method GET HEAD
+
+	route {
+		respond @hidden 404
+		reverse_proxy @publicHealth backend:3000
+		respond @reserved 404
+		file_server @asset
+		handle @read {
+			try_files {path} /index.html
+			file_server
+		}
+		respond 405
+	}
+}
