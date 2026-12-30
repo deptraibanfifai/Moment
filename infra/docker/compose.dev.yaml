@@ -1,0 +1,145 @@
+name: moment
+
+x-service: &defaults
+  restart: "on-failure:3"
+  mem_limit: 1g
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 20s
+  start_interval: 2s
+
+services:
+  postgres:
+    <<: *defaults
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --auth-host=scram-sha-256"
+      MOMENT_DB_USER: ${MOMENT_DB_USER:?}
+      MOMENT_MIGRATION_USER: ${MOMENT_MIGRATION_USER:?}
+      TZ: UTC
+    secrets: [admin_password, app_password, migration_password]
+    command: ["postgres", "-c", "timezone=UTC"]
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:?}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+    stop_grace_period: 30s
+
+  backend:
+    <<: *defaults
+    build:
+      context: ../../backend
+    image: moment-backend:0.1.0-dev
+    pull_policy: never
+    environment:
+      PORT: "3000"
+      NODE_ENV: ${NODE_ENV:?}
+      APP_NAME: ${APP_NAME:?}
+    networks: [edge, data, automation]
+    healthcheck:
+      <<: *health
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(async r => { if (r.status !== 200 || (await r.json()).status !== 'ok') process.exit(1) }).catch(() => process.exit(1))"
+
+  n8n:
+    <<: *defaults
+    image: docker.n8n.io/n8nio/n8n:3.7.6
+    environment:
+      DB_TYPE: sqlite
+      N8N_ENCRYPTION_KEY_FILE: /run/secrets/n8n_key
+      N8N_HOST: localhost
+      N8N_PROTOCOL: http
+      N8N_PORT: "5678"
+      N8N_EDITOR_BASE_URL: http://localhost:${N8N_PORT:?}/
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:?}
+      TZ: ${TZ:?}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: "1000"
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+    secrets: [n8n_key]
+    ports:
+      - "127.0.0.1:${N8N_PORT:?}:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks: [automation]
+    healthcheck:
+      <<: *health
+      start_period: 90s
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5678/healthz/readiness').then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"
+    stop_grace_period: 45s
+
+  caddy:
+    <<: *defaults
+    image: caddy:2.11.9-alpine
+    mem_limit: 256m
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CADDY_PORT:?}:8080"
+    volumes:
+      - ../caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - type: bind
+        source: ../../frontend/build/web
+        target: /srv
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/index.html"]
+
+networks:
+  edge: {}
+  data: {}
+  automation: {}
+
+volumes:
+  postgres_data: {}
+  n8n_data: {}
+  caddy_data: {}
+  caddy_config: {}
+
+secrets:
+  admin_password:
+    environment: POSTGRES_PASSWORD
+  app_password:
+    environment: MOMENT_DB_PASSWORD
+  migration_password:
+    environment: MOMENT_MIGRATION_PASSWORD
+  n8n_key:
+    environment: N8N_ENCRYPTION_KEY

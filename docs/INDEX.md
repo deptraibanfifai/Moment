@@ -59,3 +59,7 @@ Phần trên giữ nguyên hồ sơ Phase 02 tại thời điểm lập. [Mục 
 ## Phase 04 · Khởi tạo monorepo
 
 [Mục lục Phase 04](phase-04/00_INDEX.md) giới thiệu Flutter Bootstrap và NestJS Health API. Xem [lệnh chạy](phase-04/05_DEVELOPMENT_COMMANDS.md), [kết quả kiểm tra](phase-04/07_VALIDATION_REPORT.md) và [rà soát thiết kế dữ liệu](phase-04/DATABASE_REVIEW.md). Các đề xuất DB-A đến DB-D vẫn chờ duyệt.
+
+## Phase 05 · Hạ tầng phát triển
+
+[Mục lục hạ tầng](phase-05/00_INDEX.md) hướng dẫn dùng Docker Compose với PostgreSQL, NestJS, n8n và Caddy. Xem [lệnh vận hành](phase-05/09_DEVELOPER_COMMANDS.md), [tạo Owner n8n](phase-05/05_N8N_SETUP.md) và [báo cáo 20 kiểm tra](phase-05/11_VALIDATION_REPORT.md). Chưa tích hợp Prisma hoặc triển khai nghiệp vụ.

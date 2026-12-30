@@ -2,15 +2,27 @@
 
 Moment là đồ án xây dựng ứng dụng chia sẻ ảnh riêng tư giữa những người bạn. Mục tiêu học tập là phát triển một sản phẩm đa nền tảng từ giao diện đến API, dữ liệu và tự động hóa.
 
-**Phase 04 · 0.1.0** — Hiện chạy được hai ứng dụng độc lập. Flutter hiển thị màn hình khởi động. NestJS cung cấp `GET /api/health` để kiểm tra tiến trình. Chưa có tài khoản, chức năng chụp/gửi ảnh, database, Socket.IO, workflow hoặc hạ tầng triển khai.
+**Phase 05 · 0.1.0** — Flutter hiển thị màn hình khởi động. NestJS có `GET /api/health` để kiểm tra tiến trình. Docker Compose chạy được PostgreSQL, API, n8n và Caddy trên máy phát triển. Chưa có bảng nghiệp vụ, kết nối Prisma, tài khoản Moment, chụp/gửi ảnh, Socket.IO hoặc workflow.
+
+## Chạy hạ tầng cục bộ
+
+Cần Docker Engine đang chạy, Compose hiện đại, Bash, Git, OpenSSL và Flutter trên PATH để tạo bản Web lần đầu. Để kiểm tra toàn bộ cần thêm Python 3, curl và jq. Xem [các lệnh và điều kiện](docs/phase-05/09_DEVELOPER_COMMANDS.md).
+
+```bash
+cd ~/Projects/moment
+./scripts/infra-up.sh
+./scripts/infra-status.sh
+```
+
+Mở [Flutter qua Caddy](http://localhost:8080/), [Health API](http://localhost:8080/api/health) hoặc [n8n](http://localhost:5678/). Lần đầu, [tạo Owner n8n](docs/phase-05/05_N8N_SETUP.md) và giữ an toàn `infra/docker/.env` do script tạo. Dừng bằng `./scripts/infra-stop.sh` để giữ dữ liệu. Bộ `./scripts/verify-infra.sh` sẽ khởi động lại PostgreSQL và tạm dừng n8n trong lúc kiểm tra.
 
 ## Kiến trúc
 
 | Khu vực | Đang có | Dự kiến |
 |---|---|---|
 | Flutter feature-first | Dart, Material 3, Android, iOS, Web Desktop và Web Mobile | Riverpod, GoRouter, Dio ở Phase 07 |
-| NestJS Modular Monolith | Node.js 24, TypeScript strict, REST, Jest, ESLint, Prettier | Prisma 7, PostgreSQL, Socket.IO và kho ảnh private |
-| Tích hợp | Tài liệu và thư mục | n8n self-hosted, Docker Compose và Caddy |
+| NestJS Modular Monolith | Node.js 24, TypeScript strict, REST, Jest, ESLint, Prettier | Prisma 7, Socket.IO và kho ảnh private |
+| Hạ tầng | Docker Compose, Caddy, PostgreSQL 17 và n8n với SQLite riêng | Tích hợp nghiệp vụ khi được duyệt |
 
 Một Git repository ở root. Mỗi ứng dụng quản lý dependency và lockfile riêng. Không cần chạy backend để xem màn hình Flutter hiện tại.
 
@@ -19,9 +31,9 @@ moment/
 ├── frontend/      Flutter và cấu hình nền tảng
 ├── backend/       NestJS và kiểm thử
 ├── automation/    Quy ước workflow và payload
-├── infra/         Quy ước Docker và Caddy
+├── infra/         Docker Compose, Caddy và khởi tạo PostgreSQL
 ├── scripts/       Kiểm tra môi trường và chất lượng
-└── docs/          Hồ sơ thiết kế, database và hướng dẫn Phase 04
+└── docs/          Hồ sơ thiết kế, database và hướng dẫn theo giai đoạn
 ```
 
 ## Chạy trên máy phát triển
@@ -83,7 +95,7 @@ Chạy riêng bằng `./scripts/verify-frontend.sh` hoặc `./scripts/verify-bac
 |---|---|
 | 5173 | Flutter Web khi chạy lệnh trên |
 | 3000 | API mặc định |
-| 5432, 5678, 8080 | Dự kiến cho PostgreSQL, n8n và Caddy |
+| 5432, 5678, 8080 | Docker publish trên 127.0.0.1 cho PostgreSQL, n8n và Caddy |
 | 80 | Nginx hiện có, không dùng cho Moment |
 
 - [Mục lục toàn dự án](docs/INDEX.md)
@@ -91,3 +103,4 @@ Chạy riêng bằng `./scripts/verify-frontend.sh` hoặc `./scripts/verify-bac
 - [Thiết kế database](docs/database/00_DATABASE_INDEX.md)
 - [Hướng dẫn Phase 04](docs/phase-04/00_INDEX.md)
 - [Kết quả kiểm tra](docs/phase-04/07_VALIDATION_REPORT.md) và [rà soát database](docs/phase-04/DATABASE_REVIEW.md)
+- [Hạ tầng Phase 05](docs/phase-05/00_INDEX.md) và [20 kiểm tra tích hợp](docs/phase-05/11_VALIDATION_REPORT.md)
