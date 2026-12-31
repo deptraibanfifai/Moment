@@ -8,3 +8,517 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum AccountState {
+  pending
+  active
+  deleted
+
+  @@map("account_state")
+}
+
+enum ClientPlatform {
+  web
+  android
+  ios
+
+  @@map("client_platform")
+}
+
+enum ChallengePurpose {
+  verify
+  reset
+
+  @@map("challenge_purpose")
+}
+
+enum RequestState {
+  pending
+  accepted
+  declined
+  cancelled
+
+  @@map("request_state")
+}
+
+enum MediaKind {
+  avatar
+  moment
+
+  @@map("media_kind")
+}
+
+enum MediaState {
+  pending
+  uploaded
+  processing
+  ready
+  failed
+  deleted
+
+  @@map("media_state")
+}
+
+enum VariantKind {
+  display
+  thumbnail
+
+  @@map("variant_kind")
+}
+
+enum NoticeKind {
+  moment
+  friend
+  reaction
+
+  @@map("notice_kind")
+}
+
+enum DeliveryState {
+  queued
+  sending
+  accepted
+  delivered
+  skipped
+  failed
+  uncertain
+
+  @@map("delivery_state")
+}
+
+enum JobStage {
+  webhook
+  provider
+  socket
+  cleanup
+
+  @@map("job_stage")
+}
+
+enum JobState {
+  pending
+  processing
+  processed
+  retry
+  dead
+
+  @@map("job_state")
+}
+
+enum OperationState {
+  running
+  succeeded
+  failed
+  uncertain
+
+  @@map("operation_state")
+}
+
+enum ChangeAction {
+  upsert
+  remove
+  invalidate
+
+  @@map("change_action")
+}
+
+model User {
+  id           String       @id @db.Uuid
+  emailNorm    String?      @unique(map: "uq_users_email") @map("email_norm") @db.VarChar(254)
+  passwordHash String?      @map("password_hash") @db.Text
+  state        AccountState @default(pending)
+  verifiedAt   DateTime?    @map("verified_at") @db.Timestamptz(3)
+  deletedAt    DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  syncHead     BigInt       @default(0) @map("sync_head")
+  syncFloor    BigInt       @default(0) @map("sync_floor")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  profile            UserProfile?
+  settings           UserSetting?
+  devices            Device[]
+  verificationCodes  VerificationCode[]
+  sentFriendRequests FriendRequest[]    @relation("FriendRequestSender")
+  recvFriendRequests FriendRequest[]    @relation("FriendRequestReceiver")
+  lowFriendships     Friendship[]       @relation("FriendshipLow")
+  highFriendships    Friendship[]       @relation("FriendshipHigh")
+  blocksInitiated    UserBlock[]        @relation("BlockBlocker")
+  blocksReceived     UserBlock[]        @relation("BlockBlocked")
+  mediaAssets        MediaAsset[]
+  momentRecipients   MomentRecipient[]
+  notifications      Notification[]     @relation("NotificationUser")
+  actedNotifications Notification[]     @relation("NotificationActor")
+  syncEvents         SyncEvent[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  userId      String   @id @map("user_id") @db.Uuid
+  username    String   @unique(map: "uq_profiles_name") @db.VarChar(24)
+  displayName String   @map("display_name") @db.VarChar(80)
+  bio         String?  @db.VarChar(280)
+  avatarId    String?  @unique(map: "uq_profiles_avatar") @map("avatar_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_user_profiles_profile")
+  avatar MediaAsset? @relation(fields: [avatarId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_user_profiles_avatar")
+
+  @@map("user_profiles")
+}
+
+model UserSetting {
+  userId        String   @id @map("user_id") @db.Uuid
+  searchable    Boolean  @default(true)
+  allowRequests Boolean  @default(true) @map("allow_requests")
+  pushMoments   Boolean  @default(false) @map("push_moments")
+  pushFriends   Boolean  @default(false) @map("push_friends")
+  pushReactions Boolean  @default(false) @map("push_reactions")
+  theme         String   @default("system") @db.VarChar(10)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_user_settings_preferences")
+
+  @@map("user_settings")
+}
+
+model Device {
+  id             String         @id @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  installationId String         @map("installation_id") @db.Uuid
+  platform       ClientPlatform
+  label          String?        @db.VarChar(80)
+  pushEnabled    Boolean        @default(false) @map("push_enabled")
+  tokenCipher    Bytes?         @map("token_cipher") @db.ByteA
+  tokenDigest    Bytes?         @unique(map: "uq_devices_token") @map("token_digest") @db.ByteA
+  tokenVersion   Int            @default(0) @map("token_version")
+  lastSeenAt     DateTime       @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_devices_owns")
+  sessions Session[]
+
+  @@unique([userId, installationId], map: "uq_devices_install")
+  @@map("devices")
+}
+
+model Session {
+  id           String    @id @db.Uuid
+  deviceId     String    @map("device_id") @db.Uuid
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokeReason String?   @map("revoke_reason") @db.VarChar(32)
+  lastUsedAt   DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  device                 Device                 @relation(fields: [deviceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_sessions_signs")
+  refreshTokens          RefreshToken[]
+  notificationDeliveries NotificationDelivery[]
+
+  @@index([deviceId, createdAt(sort: Desc)], map: "ix_sessions_device")
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id         String    @id @db.Uuid
+  sessionId  String    @map("session_id") @db.Uuid
+  generation Int       @default(0)
+  tokenHash  Bytes     @unique(map: "uq_refresh_hash") @map("token_hash") @db.ByteA
+  usedAt     DateTime? @map("used_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_refresh_tokens_rotates")
+
+  @@unique([sessionId, generation], map: "uq_refresh_gen")
+  @@map("refresh_tokens")
+}
+
+model VerificationCode {
+  id         String           @id @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  purpose    ChallengePurpose
+  verifier   Bytes?           @db.ByteA
+  issuedAt   DateTime?        @map("issued_at") @db.Timestamptz(3)
+  expiresAt  DateTime?        @map("expires_at") @db.Timestamptz(3)
+  attempts   Int              @default(0) @db.SmallInt
+  closedAt   DateTime?        @map("closed_at") @db.Timestamptz(3)
+  consumedAt DateTime?        @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_verification_codes_challenges")
+
+  @@index([userId, purpose, createdAt(sort: Desc)], map: "ix_codes_history")
+  @@map("verification_codes")
+}
+
+model FriendRequest {
+  id         String       @id @db.Uuid
+  senderId   String       @map("sender_id") @db.Uuid
+  receiverId String       @map("receiver_id") @db.Uuid
+  state      RequestState @default(pending)
+  resolvedAt DateTime?    @map("resolved_at") @db.Timestamptz(3)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  sender        User           @relation("FriendRequestSender", fields: [senderId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_friend_requests_sends")
+  receiver      User           @relation("FriendRequestReceiver", fields: [receiverId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_friend_requests_receives")
+  notifications Notification[]
+
+  @@index([receiverId, createdAt(sort: Desc), id(sort: Desc)], map: "ix_requests_to")
+  @@index([senderId, createdAt(sort: Desc), id(sort: Desc)], map: "ix_requests_from")
+  @@map("friend_requests")
+}
+
+model Friendship {
+  id        String    @id @db.Uuid
+  lowId     String    @map("low_id") @db.Uuid
+  highId    String    @map("high_id") @db.Uuid
+  startedAt DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt   DateTime? @map("ended_at") @db.Timestamptz(3)
+  endReason String?   @map("end_reason") @db.VarChar(16)
+
+  lowUser          User              @relation("FriendshipLow", fields: [lowId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_friendships_first")
+  highUser         User              @relation("FriendshipHigh", fields: [highId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_friendships_second")
+  momentRecipients MomentRecipient[]
+
+  @@map("friendships")
+}
+
+model UserBlock {
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  blocker User @relation("BlockBlocker", fields: [blockerId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_user_blocks_blocks")
+  blocked User @relation("BlockBlocked", fields: [blockedId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_user_blocks_blocked")
+
+  @@id([blockerId, blockedId], map: "user_blocks_pkey")
+  @@index([blockedId, blockerId], map: "ix_blocks_target")
+  @@map("user_blocks")
+}
+
+model MediaAsset {
+  id              String     @id @db.Uuid
+  ownerId         String     @map("owner_id") @db.Uuid
+  kind            MediaKind
+  state           MediaState @default(pending)
+  sourceKey       String?    @unique(map: "uq_media_source") @map("source_key") @db.VarChar(255)
+  sourceMime      String?    @map("source_mime") @db.VarChar(64)
+  sourceBytes     BigInt?    @map("source_bytes")
+  sourceWidth     Int?       @map("source_width")
+  sourceHeight    Int?       @map("source_height")
+  sourceChecksum  Bytes?     @map("source_checksum") @db.ByteA
+  leaseId         String?    @map("lease_id") @db.Uuid
+  leaseUntil      DateTime?  @map("lease_until") @db.Timestamptz(3)
+  cleanupAt       DateTime?  @map("cleanup_at") @db.Timestamptz(3)
+  cleanupAttempts Int        @default(0) @map("cleanup_attempts")
+  errorCode       String?    @map("error_code") @db.VarChar(48)
+  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  purgedAt        DateTime?  @map("purged_at") @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner       User           @relation(fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_media_assets_uploads")
+  variants    MediaVariant[]
+  moment      Moment?
+  userProfile UserProfile?
+
+  @@index([ownerId, createdAt(sort: Desc)], map: "ix_media_owner")
+  @@map("media_assets")
+}
+
+model MediaVariant {
+  assetId    String      @map("asset_id") @db.Uuid
+  kind       VariantKind
+  storageKey String      @unique(map: "uq_variants_key") @map("storage_key") @db.VarChar(255)
+  mimeType   String      @map("mime_type") @db.VarChar(64)
+  byteSize   BigInt      @map("byte_size")
+  width      Int
+  height     Int
+  checksum   Bytes       @db.ByteA
+  purgedAt   DateTime?   @map("purged_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  asset MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_media_variants_renders")
+
+  @@id([assetId, kind], map: "media_variants_pkey")
+  @@map("media_variants")
+}
+
+model Moment {
+  id          String    @id @db.Uuid
+  assetId     String    @unique(map: "uq_moments_asset") @map("asset_id") @db.Uuid
+  caption     String?   @db.Text
+  textColor   String?   @map("text_color") @db.VarChar(24)
+  background  String?   @db.VarChar(24)
+  publishedAt DateTime  @default(now()) @map("published_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  version     BigInt    @default(1)
+
+  asset         MediaAsset        @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_moments_publishes")
+  recipients    MomentRecipient[]
+  notifications Notification[]
+
+  @@map("moments")
+}
+
+model MomentRecipient {
+  momentId     String @map("moment_id") @db.Uuid
+  userId       String @map("user_id") @db.Uuid
+  friendshipId String @map("friendship_id") @db.Uuid
+
+  moment     Moment          @relation(fields: [momentId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_moment_recipients_addressed")
+  user       User            @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_moment_recipients_recipient")
+  friendship Friendship      @relation(fields: [friendshipId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_moment_recipients_grants")
+  view       MomentView?
+  reaction   MomentReaction?
+
+  @@id([momentId, userId], map: "moment_recipients_pkey")
+  @@index([userId, momentId], map: "ix_recipients_user")
+  @@index([friendshipId, momentId], map: "ix_recipients_epoch")
+  @@map("moment_recipients")
+}
+
+model MomentView {
+  momentId      String   @map("moment_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  firstViewedAt DateTime @default(now()) @map("first_viewed_at") @db.Timestamptz(3)
+  lastViewedAt  DateTime @default(now()) @map("last_viewed_at") @db.Timestamptz(3)
+
+  recipient MomentRecipient @relation(fields: [momentId, userId], references: [momentId, userId], onDelete: Cascade, onUpdate: Restrict, map: "fk_moment_views_viewed")
+
+  @@id([momentId, userId], map: "moment_views_pkey")
+  @@index([momentId, firstViewedAt(sort: Desc), userId(sort: Desc)], map: "ix_views_list")
+  @@map("moment_views")
+}
+
+model MomentReaction {
+  momentId  String   @map("moment_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  emoji     String?  @db.VarChar(32)
+  version   BigInt   @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  recipient MomentRecipient @relation(fields: [momentId, userId], references: [momentId, userId], onDelete: Cascade, onUpdate: Restrict, map: "fk_moment_reactions_reacted")
+
+  @@id([momentId, userId], map: "moment_reactions_pkey")
+  @@map("moment_reactions")
+}
+
+model Notification {
+  id            String     @id @db.Uuid
+  userId        String     @map("user_id") @db.Uuid
+  actorId       String     @map("actor_id") @db.Uuid
+  kind          NoticeKind
+  momentId      String?    @map("moment_id") @db.Uuid
+  requestId     String?    @map("request_id") @db.Uuid
+  sourceEventId String     @map("source_event_id") @db.Uuid
+  readAt        DateTime?  @map("read_at") @db.Timestamptz(3)
+  revokedAt     DateTime?  @map("revoked_at") @db.Timestamptz(3)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user       User                   @relation("NotificationUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_inbox")
+  actor      User                   @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_actor")
+  moment     Moment?                @relation(fields: [momentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_subject")
+  request    FriendRequest?         @relation(fields: [requestId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_invite")
+  deliveries NotificationDelivery[]
+
+  @@unique([userId, sourceEventId], map: "uq_notices_event")
+  @@map("notifications")
+}
+
+model NotificationDelivery {
+  id             String        @id @db.Uuid
+  notificationId String        @map("notification_id") @db.Uuid
+  sessionId      String        @map("session_id") @db.Uuid
+  tokenVersion   Int           @map("token_version")
+  state          DeliveryState @default(queued)
+  providerRef    String?       @map("provider_ref") @db.VarChar(160)
+  acceptedAt     DateTime?     @map("accepted_at") @db.Timestamptz(3)
+  deliveredAt    DateTime?     @map("delivered_at") @db.Timestamptz(3)
+  errorCode      String?       @map("error_code") @db.VarChar(48)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_notification_deliveries_attempts")
+  session      Session      @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notification_deliveries_targets")
+
+  @@unique([notificationId, sessionId], map: "uq_deliveries_target")
+  @@index([sessionId], map: "ix_deliveries_session")
+  @@map("notification_deliveries")
+}
+
+model OutboxEvent {
+  id            String    @id @db.Uuid
+  eventId       String    @map("event_id") @db.Uuid
+  eventType     String    @map("event_type") @db.VarChar(64)
+  aggregateType String    @map("aggregate_type") @db.VarChar(40)
+  aggregateId   String    @map("aggregate_id") @db.Uuid
+  eventVersion  BigInt    @map("event_version")
+  stage         JobStage
+  payload       Json      @default("{}") @db.JsonB
+  status        JobState  @default(pending)
+  retryCount    Int       @default(0) @map("retry_count")
+  nextRetryAt   DateTime  @default(now()) @map("next_retry_at") @db.Timestamptz(3)
+  lockedAt      DateTime? @map("locked_at") @db.Timestamptz(3)
+  leaseUntil    DateTime? @map("lease_until") @db.Timestamptz(3)
+  leaseId       String?   @map("lease_id") @db.Uuid
+  acceptedAt    DateTime? @map("accepted_at") @db.Timestamptz(3)
+  processedAt   DateTime? @map("processed_at") @db.Timestamptz(3)
+  errorCode     String?   @map("error_code") @db.VarChar(48)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([eventId, stage, aggregateType, aggregateId], map: "uq_outbox_step")
+  @@map("outbox_events")
+}
+
+model IdempotencyKey {
+  scopeId     String         @map("scope_id") @db.Uuid
+  operation   String         @db.VarChar(48)
+  keyId       String         @map("key_id") @db.Uuid
+  requestHash Bytes          @map("request_hash") @db.ByteA
+  state       OperationState @default(running)
+  resultId    String?        @map("result_id") @db.Uuid
+  resultCode  String?        @map("result_code") @db.VarChar(40)
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([scopeId, operation, keyId], map: "idempotency_keys_pkey")
+  @@map("idempotency_keys")
+}
+
+model SyncEvent {
+  userId     String       @map("user_id") @db.Uuid
+  seq        BigInt
+  eventId    String       @map("event_id") @db.Uuid
+  entityType String       @map("entity_type") @db.VarChar(40)
+  entityId   String?      @map("entity_id") @db.Uuid
+  action     ChangeAction
+  version    BigInt
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_sync_events_changes")
+
+  @@id([userId, seq], map: "sync_events_pkey")
+  @@unique([userId, eventId], map: "uq_sync_event")
+  @@map("sync_events")
+}
+
+model AuditLog {
+  id         String   @id @db.Uuid
+  requestId  String   @map("request_id") @db.Uuid
+  action     String   @db.VarChar(64)
+  outcome    String   @db.VarChar(32)
+  subjectRef String?  @map("subject_ref") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt], map: "ix_audit_time")
+  @@index([requestId], map: "ix_audit_request")
+  @@map("audit_logs")
+}
