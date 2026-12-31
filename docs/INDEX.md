@@ -62,6 +62,10 @@ Phần trên giữ nguyên hồ sơ Phase 02 tại thời điểm lập. [Mục 
 
 ## Phase 05 · Hạ tầng phát triển
 
-[Mục lục hạ tầng](phase-05/00_INDEX.md) hướng dẫn dùng Docker Compose với PostgreSQL, NestJS, n8n và Caddy. Xem [lệnh vận hành](phase-05/09_DEVELOPER_COMMANDS.md), [tạo Owner n8n](phase-05/05_N8N_SETUP.md) và [báo cáo 20 kiểm tra](phase-05/11_VALIDATION_REPORT.md). Chưa tích hợp Prisma hoặc triển khai nghiệp vụ.
+[Mục lục hạ tầng](phase-05/00_INDEX.md) hướng dẫn dùng Docker Compose với PostgreSQL, NestJS, n8n và Caddy. Xem [lệnh vận hành](phase-05/09_DEVELOPER_COMMANDS.md), [tạo Owner n8n](phase-05/05_N8N_SETUP.md) và [báo cáo 20 kiểm tra](phase-05/11_VALIDATION_REPORT.md). Ở cuối Phase 05, Prisma và các chức năng nghiệp vụ chưa được triển khai.
 
 [Phase 05.3](phase-05/13_FINAL_HARDENING.md) cập nhật cách kiểm tra secret khi chỉ còn volume, build lại Flutter Web và khôi phục sau lỗi.
+
+## Phase 06.1 · Prisma ORM và kết nối PostgreSQL
+
+[Mục lục Phase 06](phase-06/00_INDEX.md) giới thiệu Prisma Client, kết nối NestJS và phân quyền. Xem [lệnh kiểm tra](phase-06/04_PRISMA_DEVELOPER_COMMANDS.md) và [báo cáo triển khai](phase-06/05_PHASE_06_1_REPORT.md). Mô hình nghiệp vụ trong hồ sơ Phase 03 vẫn ở mức thiết kế.

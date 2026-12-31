@@ -94,6 +94,11 @@ infra_check_secrets() {
     printf '%s\n' "$digest" | cmp -s - "$VOLUME_RECORD" ||
       infra_blocked 'Cấu hình, Docker Engine hoặc volume khác bản ghi. Khôi phục đúng bộ dữ liệu và .env.'
   fi
+  # A host runtime launcher checks the binding only. Its own query must use moment_app.
+  if [[ "$mode" == runtime ]]; then
+    (( recorded )) || infra_blocked 'Cần xác minh và ghi dấu volume trước khi cấp cấu hình runtime.'
+    return 0
+  fi
   for service in postgres n8n; do
     if [[ -z "${INFRA_IDS[$service]:-}" ]]; then
       (( recorded )) && [[ "$mode" == up ]] ||

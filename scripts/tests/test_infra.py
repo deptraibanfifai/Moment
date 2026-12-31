@@ -49,6 +49,7 @@ class Infrastructure(unittest.TestCase):
             shutil.copy(ROOT / f"scripts/tests/{name}.sh", target)
             target.chmod(0o700)
         for file in ("backend/Dockerfile", "backend/.dockerignore", "backend/package.json",
+                     "backend/prisma.config.ts", "backend/prisma/schema.prisma",
                      "backend/tsconfig.json", "backend/nest-cli.json", "backend/src/main.ts",
                      "frontend/lib/main.dart", "frontend/assets/a b", "frontend/web/index.html",
                      "frontend/pubspec.lock", "frontend/pubspec.yaml"):
@@ -176,6 +177,42 @@ class Infrastructure(unittest.TestCase):
     def test_backend_cli_failure_never_triggers_rebuild(self):
         self.command(UP, 2, FAIL="image ls")
         self.assertFalse((self.root / "actions").exists())
+
+    def test_backend_prisma_inputs(self):
+        def fingerprint():
+            self.command(UP)
+            return (self.root / "builds-backend").read_text().splitlines()[-1]
+
+        before = fingerprint()
+        generated = self.root / "backend/src/generated/prisma/client.ts"
+        generated.parent.mkdir(parents=True)
+        generated.write_text("ignored")
+        self.assertEqual(before, fingerprint())
+        for name in ("prisma/schema.prisma", "prisma.config.ts"):
+            (self.root / "backend" / name).write_text("changed")
+            after = fingerprint()
+            self.assertNotEqual(before, after)
+            before = after
+
+    def test_runtime_launcher_only_exports_application_credentials(self):
+        node = self.root / "node"
+        node.write_text("""#!/usr/bin/env bash
+set -euo pipefail
+[[ "$MOMENT_DB_USER" == moment_app && "$MOMENT_DB_NAME" == moment ]]
+[[ "$MOMENT_DB_HOST" == 127.0.0.1 && "$MOMENT_DB_PORT" == 5432 ]]
+[[ -n "$MOMENT_DB_PASSWORD" && ! -v POSTGRES_PASSWORD && ! -v MOMENT_MIGRATION_PASSWORD ]]
+[[ ! -v N8N_ENCRYPTION_KEY && ! -v MIGRATION_DATABASE_URL && ! -v SHADOW_DATABASE_URL ]]
+flock -n ../infra/docker true
+""")
+        node.chmod(0o700)
+        launch = "bash scripts/with-runtime-db.sh check"
+        self.command(launch, 2)
+        self.command(CHECK + " record")
+        self.command(launch, FAIL="exec postgres", POSTGRES_PASSWORD="override",
+                     MOMENT_MIGRATION_PASSWORD="override", N8N_ENCRYPTION_KEY="override",
+                     SHADOW_DATABASE_URL="override", MIGRATION_DATABASE_URL="override")
+        self.change("MOMENT_DB_PASSWORD")
+        self.command(launch, 2)
 
     def test_missing_env_after_volume_loss(self):
         self.command(CHECK + " record")

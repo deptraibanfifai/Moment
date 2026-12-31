@@ -2,7 +2,7 @@
 
 Moment là đồ án xây dựng ứng dụng chia sẻ ảnh riêng tư giữa những người bạn. Mục tiêu học tập là phát triển một sản phẩm đa nền tảng từ giao diện đến API, dữ liệu và tự động hóa.
 
-**Phase 05 · 0.1.0** — Flutter hiển thị màn hình khởi động. NestJS có `GET /api/health` để kiểm tra tiến trình. Docker Compose chạy được PostgreSQL, API, n8n và Caddy trên máy phát triển. Chưa có bảng nghiệp vụ, kết nối Prisma, tài khoản Moment, chụp/gửi ảnh, Socket.IO hoặc workflow.
+**Phase 06.1 · 0.1.0** — Flutter hiển thị màn hình khởi động. Docker Compose chạy PostgreSQL, NestJS, n8n và Caddy trên máy phát triển. NestJS có `GET /api/health` để kiểm tra tiến trình và Prisma Client để kiểm tra kết nối bằng role `moment_app`. Chưa tạo bảng nghiệp vụ, migration, tài khoản Moment, tính năng gửi ảnh, Socket.IO hoặc workflow.
 
 ## Chạy hạ tầng cục bộ
 
@@ -23,7 +23,7 @@ Kiểm tra khi đang làm việc bằng `./scripts/verify-infra.sh --read-only`.
 | Khu vực | Đang có | Dự kiến |
 |---|---|---|
 | Flutter feature-first | Dart, Material 3, Android, iOS, Web Desktop và Web Mobile | Riverpod, GoRouter, Dio ở Phase 07 |
-| NestJS Modular Monolith | Node.js 24, TypeScript strict, REST, Jest, ESLint, Prettier | Prisma 7, Socket.IO và kho ảnh private |
+| NestJS Modular Monolith | Node.js 24, TypeScript strict, REST, Prisma 7, Jest, ESLint, Prettier | Model dữ liệu, Socket.IO và kho ảnh private |
 | Hạ tầng | Docker Compose, Caddy, PostgreSQL 17 và n8n với SQLite riêng | Tích hợp nghiệp vụ khi được duyệt |
 
 Một Git repository ở root. Mỗi ứng dụng quản lý dependency và lockfile riêng. Không cần chạy backend để xem màn hình Flutter hiện tại.
@@ -31,7 +31,7 @@ Một Git repository ở root. Mỗi ứng dụng quản lý dependency và lock
 ```text
 moment/
 ├── frontend/      Flutter và cấu hình nền tảng
-├── backend/       NestJS và kiểm thử
+├── backend/       NestJS, Prisma và kiểm thử
 ├── automation/    Quy ước workflow và payload
 ├── infra/         Docker Compose, Caddy và khởi tạo PostgreSQL
 ├── scripts/       Kiểm tra môi trường và chất lượng
@@ -80,6 +80,19 @@ Không bắt buộc tạo .env. Đổi cổng bằng `PORT=3100 npm run start:de
 curl --fail --show-error http://127.0.0.1:3000/api/health
 ```
 
+### Kiểm tra PostgreSQL
+
+Khi cụm Moment đã chạy và có [dấu volume](docs/phase-05/08_ENVIRONMENT_AND_SECRETS.md), mở terminal tại root. Dùng `db:check` để kiểm tra đăng nhập và quyền chỉ bằng truy vấn đọc. Lệnh tự build và đóng kết nối sau khi kiểm tra.
+
+```bash
+source ~/.config/moment/node.bash
+cd backend
+npm run prisma:validate
+npm run db:check
+```
+
+Muốn chạy NestJS trực tiếp với mật khẩu ứng dụng lấy từ cấu hình cục bộ, dùng `npm run start:dev:db` thay cho `npm run start:dev`. Xem [hướng dẫn Phase 06.1](docs/phase-06/00_INDEX.md).
+
 ### Kiểm tra lại
 
 Sau khi cài dependency, chạy từ root.
@@ -106,3 +119,4 @@ Chạy riêng bằng `./scripts/verify-frontend.sh` hoặc `./scripts/verify-bac
 - [Hướng dẫn Phase 04](docs/phase-04/00_INDEX.md)
 - [Kết quả kiểm tra](docs/phase-04/07_VALIDATION_REPORT.md) và [rà soát database](docs/phase-04/DATABASE_REVIEW.md)
 - [Hạ tầng Phase 05](docs/phase-05/00_INDEX.md) và [20 kiểm tra tích hợp](docs/phase-05/11_VALIDATION_REPORT.md)
+- [Prisma và PostgreSQL](docs/phase-06/00_INDEX.md) và [kết quả Phase 06.1](docs/phase-06/05_PHASE_06_1_REPORT.md)
