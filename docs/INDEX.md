@@ -69,3 +69,7 @@ Phần trên giữ nguyên hồ sơ Phase 02 tại thời điểm lập. [Mục 
 ## Phase 06 · Prisma ORM, Web-First Architecture và Database MVP
 
 [Mục lục Phase 06](phase-06/00_INDEX.md) tổng hợp toàn bộ triển khai database MVP 1.0: [quyết định Web-First & rà soát thiết kế](phase-06/06_WEB_FIRST_AND_DESIGN_REVIEW.md), [Schema & ERD thực tế](phase-06/07_SCHEMA_AND_ERD.md), [Migration, phân quyền & hiệu năng](phase-06/08_MIGRATION_PRIVILEGES_AND_PERFORMANCE.md), [Seed, kiểm thử & backup](phase-06/09_TESTING_BACKUP_AND_COMMANDS.md) và [báo cáo tổng kết Phase 06](phase-06/10_PHASE_06_FINAL_REPORT.md). Tài liệu lịch sử Phase 06.1 được giữ nguyên trong cùng thư mục.
+
+## Phase 07 · Midnight Violet
+
+[Frontend Flutter Web](phase-07/00_INDEX.md) · [Thiết kế](phase-07/03_DESIGN_SYSTEM.md) · [Chạy demo](phase-07/12_DEVELOPER_GUIDE.md) · [Kiểm thử](phase-07/11_TESTING_REPORT.md) · [Bàn giao](phase-07/13_FINAL_REPORT.md).
