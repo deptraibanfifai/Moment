@@ -13,6 +13,8 @@
 
 ## Platform Compatibility Matrix
 
+> **Cập nhật Phase 06.1.3 (31/12/2026) — Web-First:** Version 1.0 tập trung vào **Web Desktop, Web Mobile và Tablet Web** (Responsive Design, PWA khi trình duyệt hỗ trợ, camera trình duyệt, gallery upload, realtime, Web Notification khi được hỗ trợ). Android app và Home Screen Widget dời sang Version 1.5; iOS app và WidgetKit dời sang Version 2.0. Các cột Android/iOS vẫn được giữ lại để bảo đảm kiến trúc đa nền tảng và tương thích schema.
+
 Các ô kết hợp khả năng nền tảng với phương án đề xuất. “Có điều kiện” phải kiểm tra lúc chạy. Không coi Web Mobile như app native. Mọi kết nối Web/API công khai dùng HTTPS/WSS. Dự án không dùng Expo.
 
 | Khả năng | Web Desktop | Web Mobile | Android app | iOS app |
