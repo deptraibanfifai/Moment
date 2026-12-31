@@ -261,6 +261,17 @@ flock -n ../infra/docker true
         self.command(WEB)
         self.assertEqual(self.builds(), 1)
 
+    def test_locale_inputs(self):
+        self.command(WEB)
+        generated = self.front / "lib/l10n/generated"
+        generated.mkdir(parents=True)
+        (generated / "strings.dart").write_text("derived")
+        self.command(WEB)
+        self.assertEqual(self.builds(), 1)
+        (generated.parent / "app_vi.arb").write_text("changed")
+        self.command(WEB)
+        self.assertEqual(self.builds(), 2)
+
     def test_sdk_pubspec_web_and_artifacts(self):
         self.command(WEB)
         for name in ("pubspec.yaml", "pubspec.lock", "web/index.html"):
