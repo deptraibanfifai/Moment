@@ -10,7 +10,8 @@ if [[ "${MOMENT_VERIFY_TIMED:-}" != 1 ]]; then
   for bin in timeout python3 jq curl ss; do
     command -v "$bin" >/dev/null || infra_blocked "Thiếu $bin."
   done
-  MOMENT_VERIFY_TIMED=1 timeout --kill-after=100s 300s "$ROOT/scripts/verify-infra.sh" "$@" || {
+  # Compose exec -T can otherwise read the interactive terminal from timeout's background group.
+  MOMENT_VERIFY_TIMED=1 timeout --kill-after=100s 300s "$ROOT/scripts/verify-infra.sh" "$@" </dev/null || {
     code=$?
     if [[ "$code" == 124 || "$code" == 137 ]]; then echo 'FAILED — Quá thời hạn xác thực.' >&2; fi
     exit "$code"

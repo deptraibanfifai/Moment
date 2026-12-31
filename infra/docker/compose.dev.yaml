@@ -52,6 +52,12 @@ services:
       PORT: "3000"
       NODE_ENV: ${NODE_ENV:?}
       APP_NAME: ${APP_NAME:?}
+      MOMENT_DB_HOST: postgres
+      MOMENT_DB_PORT: "5432"
+      MOMENT_DB_NAME: ${POSTGRES_DB:?}
+      MOMENT_DB_USER: ${MOMENT_DB_USER:?}
+      MOMENT_DB_PASSWORD_FILE: /run/secrets/app_password
+    secrets: [app_password]
     networks: [edge, data, automation]
     healthcheck:
       <<: *health

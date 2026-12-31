@@ -11,8 +11,9 @@ infra_up() (
     infra_blocked 'Docker không xác định được tên image backend.'
   inputs="$(
     cd backend || exit 1
-    { sha256sum Dockerfile .dockerignore package*.json nest-cli.json tsconfig*.json || exit 1
-      find src -type f -name '*.ts' ! -name '*.spec.ts' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
+    { sha256sum Dockerfile .dockerignore package*.json nest-cli.json tsconfig*.json prisma.config.ts prisma/schema.prisma || exit 1
+      find src -path src/generated/prisma -prune -o -type f -name '*.ts' ! -name '*.spec.ts' -print0 |
+        LC_ALL=C sort -z | xargs -0 -r sha256sum
     } | sha256sum | cut -d' ' -f1
   )"
   image_id="$(docker image ls --no-trunc --quiet "$image" 2>/dev/null)" || infra_blocked 'Docker không liệt kê được image backend.'

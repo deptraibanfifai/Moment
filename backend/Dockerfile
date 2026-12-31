@@ -3,13 +3,19 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 
 FROM base AS builder
+RUN --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends libssl3
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
-COPY nest-cli.json tsconfig*.json ./
+COPY nest-cli.json tsconfig.json tsconfig.build.json ./
+COPY prisma.config.ts ./
+COPY prisma/schema.prisma ./prisma/
 COPY src ./src
-RUN npm run build && test -s dist/main.js
+RUN npm run build && test -s dist/main.js && test -s dist/generated/prisma/client.js
 
 FROM base AS dependencies
-RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --no-audit --no-fund
+# npm also resolves the CLI and TypeScript as optional peers of Prisma Client.
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --omit=optional --no-audit --no-fund \
+    && test ! -d node_modules/prisma && test ! -d node_modules/typescript
 
 FROM node:24.24.0-bookworm-slim AS runtime
 WORKDIR /app

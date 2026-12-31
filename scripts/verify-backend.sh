@@ -9,6 +9,8 @@ if [[ ! -x node_modules/.bin/nest ]]; then
   exit 2
 fi
 npm ls --depth=0
+npm run prisma:validate
+npm run prisma:generate
 npm run format:check
 npm run lint
 npm run typecheck

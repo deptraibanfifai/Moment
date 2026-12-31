@@ -51,7 +51,7 @@ case "$1" in
     shift 7
     case "$1" in
       config) if [[ "$2" == --images ]]; then echo moment-backend; fi ;;
-      build) exit 0 ;;
+      build) echo "$*" >> builds-backend ;;
       up)
         echo "$*" >> actions
         if [[ "$*" == *--force-recreate* ]]; then mv stale remounted; fi
