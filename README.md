@@ -2,7 +2,7 @@
 
 Moment là đồ án xây dựng ứng dụng chia sẻ ảnh riêng tư giữa những người bạn. Mục tiêu học tập là phát triển một sản phẩm đa nền tảng từ giao diện đến API, dữ liệu và tự động hóa.
 
-**Phase 06.1 · 0.1.0** — Flutter hiển thị màn hình khởi động. Docker Compose chạy PostgreSQL, NestJS, n8n và Caddy trên máy phát triển. NestJS có `GET /api/health` để kiểm tra tiến trình và Prisma Client để kiểm tra kết nối bằng role `moment_app`. Chưa tạo bảng nghiệp vụ, migration, tài khoản Moment, tính năng gửi ảnh, Socket.IO hoặc workflow.
+**Phase 06 · 0.1.0** — Chiến lược **Flutter Web-First** (Web 1.0, Android 1.5, iOS 2.0). PostgreSQL `moment` đã triển khai đủ 22 bảng MVP, 13 enum, 28 FK, 49 CHECK và 66 index qua Prisma 7.10.1 (`moment_migrator` + `moment_shadow`), phân quyền tối thiểu cho `moment_app` và tích hợp readiness check (`GET /api/health/ready`). Chưa triển khai API nghiệp vụ (Auth/Friends/Moments) và UI Flutter mới (thuộc Phase 07+).
 
 ## Chạy hạ tầng cục bộ
 
