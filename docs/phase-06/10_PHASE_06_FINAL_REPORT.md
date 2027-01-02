@@ -1,7 +1,7 @@
 # 10 · Báo cáo Tổng kết Phase 06
 
-**Ngày hoàn thành:** 31/12/2026  
-**Branch:** `feature/phase-06-database`  
+**Ngày hoàn thành:** 31/12/2026
+**Branch:** `feature/phase-06-database`
 **Trạng thái:** **HOÀN THÀNH (COMPLETED)** — Sẵn sàng cho Phase 07 (Authentication, Profile & Web-First API/UI).
 
 ## 1. Tóm tắt kiến trúc & triển khai

@@ -358,7 +358,7 @@ describe('Phase 06 Database Integration (moment_test)', () => {
         data: {
           ...idemKey,
           requestHash: sha256('req-1'),
-          expiresAt: new Date('2027-01-02T00:00:00.000Z'),
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
         },
       });
       await expect(
@@ -366,10 +366,10 @@ describe('Phase 06 Database Integration (moment_test)', () => {
           data: {
             ...idemKey,
             requestHash: sha256('req-1'),
-            expiresAt: new Date('2027-01-02T00:00:00.000Z'),
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
           },
         }),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({ code: 'P2002' });
 
       // Only one open session per device (pu_sessions_open)
       await expect(
@@ -377,10 +377,10 @@ describe('Phase 06 Database Integration (moment_test)', () => {
           data: {
             id: randomUUID(),
             deviceId: SEED_IDS.devices.anWeb,
-            expiresAt: new Date('2027-01-30T00:00:00.000Z'),
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
           },
         }),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({ code: 'P2002' });
     });
   });
 

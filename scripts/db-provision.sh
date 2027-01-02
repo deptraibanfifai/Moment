@@ -30,7 +30,7 @@ else
 fi
 
 # Enforce privileges on moment_shadow (isolated from moment_app)
-compose_exec postgres psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d moment_shadow <<SQL
+compose_exec postgres psql -X -1 -f - -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d moment_shadow <<SQL
 REVOKE ALL ON DATABASE moment_shadow FROM PUBLIC;
 REVOKE ALL ON DATABASE moment_shadow FROM "${MOMENT_DB_USER}";
 GRANT CONNECT, CREATE, TEMPORARY ON DATABASE moment_shadow TO "${MOMENT_MIGRATION_USER}";
@@ -40,7 +40,7 @@ GRANT USAGE, CREATE ON SCHEMA public TO "${MOMENT_MIGRATION_USER}";
 SQL
 
 # Enforce privileges on moment (runtime vs migrator)
-compose_exec postgres psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<SQL
+compose_exec postgres psql -X -1 -f - -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<SQL
 REVOKE ALL ON DATABASE "${POSTGRES_DB}" FROM PUBLIC;
 GRANT CONNECT ON DATABASE "${POSTGRES_DB}" TO "${MOMENT_DB_USER}", "${MOMENT_MIGRATION_USER}";
 REVOKE ALL ON SCHEMA public FROM PUBLIC;

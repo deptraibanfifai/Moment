@@ -1,51 +1,35 @@
 #!/usr/bin/env bash
-# Runs the full Phase 06 database test suite against an isolated moment_test DB.
-# Never modifies or resets the main moment database.
+# Each invocation owns a fresh tmpfs cluster. Never connect to Compose for tests.
 set +x
 set -euo pipefail
-
-source "$(dirname -- "${BASH_SOURCE[0]}")/infra-common.sh"
-
-infra_init
-infra_check_secrets all
-
-APP_PASSWORD="$(awk -F= '$1=="MOMENT_DB_PASSWORD" {print $2}' "$ENV_FILE")"
-MIGRATION_PASSWORD="$(awk -F= '$1=="MOMENT_MIGRATION_PASSWORD" {print $2}' "$ENV_FILE")"
-infra_env_unchanged
-
-# Recreate clean isolated moment_test database
-infra_compose exec -T postgres psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres <<SQL
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'moment_test' AND pid <> pg_backend_pid();
-DROP DATABASE IF EXISTS moment_test;
-CREATE DATABASE moment_test OWNER "${MOMENT_MIGRATION_USER}" ENCODING 'UTF8' TEMPLATE template0;
-REVOKE ALL ON DATABASE moment_test FROM PUBLIC;
-GRANT CONNECT ON DATABASE moment_test TO "${MOMENT_DB_USER}", "${MOMENT_MIGRATION_USER}";
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+unset DATABASE_URL SHADOW_DATABASE_URL PGOPTIONS
+export MOMENT_DB_PASSWORD="$(openssl rand -hex 32)"
+export MOMENT_MIGRATION_PASSWORD="$(openssl rand -hex 32)"
+export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+cluster="$(docker run -d --pull=never --tmpfs /var/lib/postgresql/data:rw --memory 512m \
+  -p 127.0.0.1::5432 -e POSTGRES_PASSWORD postgres:17.12-bookworm)"
+trap 'docker rm -f "$cluster" >/dev/null' EXIT
+for ((attempt=0; attempt<60; attempt++)); do
+  if docker exec "$cluster" pg_isready -h 127.0.0.1 -q; then break; fi
+  sleep 1
+done
+admin_sql() {
+  docker exec -i "$cluster" psql -X -v ON_ERROR_STOP=1 -U postgres "$@"
+}
+admin_sql -d postgres >/dev/null <<SQL
+CREATE ROLE moment_app LOGIN PASSWORD '${MOMENT_DB_PASSWORD}';
+CREATE ROLE moment_migrator LOGIN PASSWORD '${MOMENT_MIGRATION_PASSWORD}';
+CREATE DATABASE moment_test OWNER moment_migrator;
+CREATE DATABASE moment_shadow OWNER moment_migrator;
+REVOKE ALL ON DATABASE moment_shadow FROM PUBLIC;
 SQL
-
-exec {infra_fd}<&-
-
+export MOMENT_DB_PORT="$(docker port "$cluster" 5432/tcp | cut -d: -f2)"
+export NODE_ENV=test MOMENT_TEST_DB=moment_test MOMENT_DB_NAME=moment_test MOMENT_DB_USER=moment_app MOMENT_DB_HOST=127.0.0.1
+export MIGRATION_DATABASE_URL="postgresql://moment_migrator:${MOMENT_MIGRATION_PASSWORD}@127.0.0.1:${MOMENT_DB_PORT}/moment_test?schema=public"
 cd "$ROOT/backend"
-
-# B & C: Test migration from empty DB and repeatability
-export MOMENT_TEST_DB=moment_test
-export MIGRATION_DATABASE_URL="postgresql://${MOMENT_MIGRATION_USER}:${MIGRATION_PASSWORD}@127.0.0.1:${POSTGRES_HOST_PORT}/moment_test?schema=public"
-
-npx prisma migrate deploy
-npx prisma migrate deploy
-npx prisma migrate status
-
-# Apply least-privilege runtime permissions on moment_test
-bash "$ROOT/scripts/db-privileges.sh" moment_test
-
-# Run Jest integration suite against moment_test
-export NODE_ENV=test
-export MOMENT_DB_HOST=127.0.0.1
-export MOMENT_DB_PORT="$POSTGRES_HOST_PORT"
-export MOMENT_DB_NAME=moment_test
-export MOMENT_DB_USER="$MOMENT_DB_USER"
-export MOMENT_DB_PASSWORD="$APP_PASSWORD"
-export MOMENT_MIGRATION_PASSWORD="$MIGRATION_PASSWORD"
-
-node --experimental-vm-modules ./node_modules/jest/bin/jest.js \
-  --config ./test/jest-db.json \
-  --runInBand
+for operation in deploy deploy status; do
+  ./node_modules/.bin/prisma migrate "$operation"
+done
+admin_sql -1 -f - -d moment_test < "$ROOT/scripts/db-runtime-grants.sql"
+node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-db.json --runInBand
