@@ -25,3 +25,7 @@ Kích thước build là tổng tệp chưa nén trên đĩa, gồm các biến 
 Ảnh và dữ liệu nghiệp vụ demo mất khi tải lại. OTP, gửi ảnh cho bạn, lời mời, thông báo và phiên thiết bị đều mô phỏng. Camera đã chạy qua API trình duyệt với video giả lập. Cần kiểm tra lại thiết bị thật, đặc biệt camera trước/sau, đèn và áp lực bộ nhớ khi giải mã. Chưa thử đa trình duyệt hay đánh giá toàn diện với công nghệ hỗ trợ.
 
 Có thể dùng bản này làm đầu vào thiết kế hợp đồng API cho Phase 08. Cần thống nhất cách đồng bộ Phase 06 trước khi tích hợp, sau đó kiểm tra lại xác thực máy chủ, quyền xem ảnh và vòng đời tệp. Chưa triển khai Phase 08, PWA hoặc native. Xem [hướng dẫn chuyển nguồn dữ liệu](12_DEVELOPER_GUIDE.md).
+
+## Phase 07.1
+
+Đã sửa deep link có bộ lọc, định dạng giờ và xử lý lỗi liệt kê camera. Build release đạt. 41 kiểm thử Flutter, 22 kiểm thử script và 2 kiểm thử adapter đạt. Đã kiểm tra Chrome và bổ sung hai ảnh Register. Hạ tầng local đang chờ quyền khởi động Docker. Merge đang chờ toàn bộ dependency Phase 06 trên main. Xem [kết quả, số đo và lệnh phục hồi](14_FINAL_UI_REVIEW.md) và [mapping DTO](15_API_INTEGRATION_READINESS.md).

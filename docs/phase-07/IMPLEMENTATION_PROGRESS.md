@@ -45,3 +45,7 @@
 - Bản demo phục vụ ở 5173. Bản mặc định tại 8080. Bốn container Moment giữ nguyên ID và trạng thái healthy.
 - Phạm vi còn lại tại thời điểm ghi commit tài liệu là push duy nhất feature/phase-07-flutter-web-ui và xác minh SHA với GitHub. Có thể đối chiếu bằng git rev-parse HEAD và git ls-remote --heads origin refs/heads/feature/phase-07-flutter-web-ui.
 - Vấn đề còn lại được ghi trong báo cáo kiểm thử. Chưa dùng phần cứng thật, chưa tích hợp API nghiệp vụ. Dừng ở Phase 07.
+
+## Phase 07.1
+
+Đã sửa deep link có bộ lọc, định dạng giờ và xử lý lỗi liệt kê camera. Build release đạt. 41 kiểm thử Flutter, 22 kiểm thử script và 2 kiểm thử adapter đạt. Đã kiểm tra Chrome và bổ sung hai ảnh Register. Hạ tầng local đang chờ quyền khởi động Docker. Merge đang chờ toàn bộ dependency Phase 06 trên main. Xem [kết quả, số đo và lệnh phục hồi](14_FINAL_UI_REVIEW.md) và [mapping DTO](15_API_INTEGRATION_READINESS.md).

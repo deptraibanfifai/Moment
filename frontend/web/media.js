@@ -31,7 +31,8 @@
       }
       stream = next;
       const track = stream.getVideoTracks()[0];
-      const devices = await navigator.mediaDevices.enumerateDevices();
+      // Device enumeration is optional after capture permission is granted.
+      const devices = await navigator.mediaDevices.enumerateDevices?.().catch(() => []) || [];
       const modes = ['ready'];
       if (devices.filter(d=>d.kind==='videoinput').length>1) modes.push('switch');
       if (track.getCapabilities?.().torch) modes.push('torch');

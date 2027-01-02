@@ -17,6 +17,13 @@ const sizes = [
   Size(1440, 900),
   Size(1920, 1080),
   Size(844, 390),
+  Size(375, 812),
+  Size(412, 915),
+  Size(820, 1180),
+  Size(1280, 720),
+  Size(1536, 864),
+  Size(767, 900),
+  Size(1023, 768),
 ];
 Future<(Preferences, DemoRepository)> boot(
   WidgetTester tester, {
@@ -56,6 +63,17 @@ Future<void> tap(WidgetTester t, Finder f) async {
 GoRouter routerOf(WidgetTester tester) =>
     GoRouter.of(tester.element(find.byType(Scaffold).last));
 void main() {
+  testWidgets('Demo restores filtered history on a protected deep link', (
+    t,
+  ) async {
+    await boot(t, path: '/history?mode=sent&friend=1');
+    await tap(t, find.text('Trải nghiệm Demo'));
+    expect(
+      routerOf(t).routeInformationProvider.value.uri.toString(),
+      '/history?mode=sent&friend=1',
+    );
+    expect(validPath('//external.example/history'), isFalse);
+  });
   testWidgets('Splash restores Vietnamese dark welcome', (t) async {
     await boot(t, loading: true);
     expect(find.text('Gửi nhau những'), findsOneWidget);

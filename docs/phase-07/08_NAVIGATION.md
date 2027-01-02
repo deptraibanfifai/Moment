@@ -12,7 +12,7 @@
 | Bạn bè | `/friends`, `/friends/add`, `/friends/requests` | Đã có phiên |
 | Cá nhân | `/notifications`, `/profile`, `/settings`, `/settings/privacy` | Đã có phiên |
 
-Khách mở liên kết được bảo vệ sẽ về Welcome với `next`. Chỉ các đường dẫn nội bộ thuộc danh sách cho phép mới được dùng sau khi chọn demo. Bộ lọc truy vấn có thể cần chọn lại. Trang chi tiết mở bằng push từ danh sách, có URL riêng, nút quay lại dùng pop nếu có ngăn xếp. Ở liên kết mở trực tiếp, nút quay lại đưa về Moments.
+Khách mở liên kết được bảo vệ sẽ về Welcome với `next`. Chỉ các đường dẫn nội bộ thuộc danh sách cho phép mới được dùng sau khi chọn demo. Các bộ lọc truy vấn được giữ trong đường dẫn trở về. Trang chi tiết mở bằng push từ danh sách, có URL riêng, nút quay lại dùng pop nếu có ngăn xếp. Ở liên kết mở trực tiếp, nút quay lại đưa về Moments.
 
 Khi rời Editor hoặc Send qua sidebar có hộp thoại bỏ nháp. Tải lại trang xóa bộ nhớ ảnh và mẫu đã sửa. Nếu tab còn phiên, Editor và Send báo thiếu nháp và cho phép quay lại camera.
 

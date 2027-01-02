@@ -50,3 +50,7 @@ Không dùng webcam cá nhân. Camera vật lý, đổi ống kính, đèn, Safa
 [Script Chrome](../../scripts/tests/frontend_web.cjs) chạy độc lập với flutter test, dùng Playwright Core và profile mới. Đã xác minh luồng chọn tệp, xoay, gửi cho 8 bạn và lọc ảnh đã gửi. Xem [cách chạy](12_DEVELOPER_GUIDE.md).
 
 Khi chạy đồng thời nhiều phiên headless trên máy phát triển, hai lượt thử hết thời gian chờ khởi tạo. Flutter debug server có ghi cảnh báo kết nối WebSocket của debugger. Đã chạy lại tuần tự. Đối với vùng cuộn của Flutter, lớp semantics có thể che điểm click của Playwright. Script lấy vị trí nút từ tên truy cập rồi nhấn tại tâm của nút. Các kiểm tra luồng thực tế vẫn dùng trình duyệt.
+
+## Phase 07.1
+
+Đã sửa deep link có bộ lọc, định dạng giờ và xử lý lỗi liệt kê camera. Build release đạt. 41 kiểm thử Flutter, 22 kiểm thử script và 2 kiểm thử adapter đạt. Đã kiểm tra Chrome và bổ sung hai ảnh Register. Hạ tầng local đang chờ quyền khởi động Docker. Merge đang chờ toàn bộ dependency Phase 06 trên main. Xem [kết quả, số đo và lệnh phục hồi](14_FINAL_UI_REVIEW.md) và [mapping DTO](15_API_INTEGRATION_READINESS.md).

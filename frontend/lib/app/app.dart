@@ -31,9 +31,12 @@ const protected = [
   '/settings',
   '/settings/privacy',
 ];
-bool validPath(String path) =>
-    protected.contains(path) ||
-    RegExp(r'^/moments/[A-Za-z0-9-]+$').hasMatch(path);
+bool validPath(String location) {
+  final uri = Uri.tryParse(location);
+  if (uri == null || uri.hasScheme || uri.hasAuthority) return false;
+  return protected.contains(uri.path) ||
+      RegExp(r'^/moments/[A-Za-z0-9-]+$').hasMatch(uri.path);
+}
 
 class MomentApp extends ConsumerStatefulWidget {
   const MomentApp({super.key, this.initial});
@@ -56,7 +59,12 @@ class _App extends ConsumerState<MomentApp> {
         final path = state.uri.path;
         final next = state.uri.queryParameters['next'] ?? '';
         if (path == '/') return prefs.active ? '/camera' : '/welcome';
-        if (!prefs.active && validPath(path)) return '/welcome?next=$path';
+        if (!prefs.active && validPath(path)) {
+          return Uri(
+            path: '/welcome',
+            queryParameters: {'next': state.uri.toString()},
+          ).toString();
+        }
         if (prefs.active &&
             [
               '/welcome',

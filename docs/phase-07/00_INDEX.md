@@ -30,3 +30,7 @@
 | Cài đặt | [1440 × 900](screenshots/desktop-settings.webp) | [390 × 844](screenshots/mobile-settings.webp) |
 
 Giao diện sáng bằng tiếng Anh có tại [Camera](screenshots/desktop-en-light-camera.webp) và [Settings](screenshots/desktop-en-light.webp). Tất cả ảnh chụp sử dụng dữ liệu mẫu.
+
+## Phase 07.1
+
+[Review và kiểm thử cuối](14_FINAL_UI_REVIEW.md) · [Chuẩn bị tích hợp API](15_API_INTEGRATION_READINESS.md) · Register [desktop](screenshots/desktop-register.webp) và [mobile](screenshots/mobile-register.webp).

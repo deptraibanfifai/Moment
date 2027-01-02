@@ -12,7 +12,9 @@ String stamp(BuildContext c, DateTime time, {bool full = false}) {
     if (diff.inHours < 24) return c.t.hours(diff.inHours);
   }
   final date = DateFormat.MMMd(c.vi ? 'vi' : 'en').format(time);
-  return full ? '$date · ${DateFormat.Hm().format(time)}' : date;
+  return full
+      ? '$date · ${DateFormat.jm(c.vi ? 'vi' : 'en').format(time)}'
+      : date;
 }
 
 String groupDay(BuildContext c, DateTime d) {
