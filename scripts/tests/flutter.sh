@@ -6,8 +6,8 @@ case "$1" in
     printf '{"frameworkVersion":"3","frameworkRevision":"1","engineRevision":"%s","dartSdkVersion":"3"}\n' "${SDK:-1}" ;;
   pub) [[ "$*" == 'pub get --enforce-lockfile' ]] ;;
   build)
-    [[ "$*" == 'build web --no-pub --output='* ]]
-    out="${4#--output=}"
+    [[ "$*" == 'build web --no-pub --release --no-web-resources-cdn --output='* ]]
+    out="${6#--output=}"
     [[ "$out" == "$PWD"/build/.moment-*/web ]]
     mkdir -p "$out"
     echo build >> builds

@@ -2,7 +2,9 @@
 
 Moment là đồ án xây dựng ứng dụng chia sẻ ảnh riêng tư giữa những người bạn. Mục tiêu học tập là phát triển một sản phẩm đa nền tảng từ giao diện đến API, dữ liệu và tự động hóa.
 
-**Phase 06 · 0.1.0** — Chiến lược **Flutter Web-First** (Web 1.0, Android 1.5, iOS 2.0). PostgreSQL `moment` đã triển khai đủ 22 bảng MVP, 13 enum, 28 FK, 49 CHECK và 66 index qua Prisma 7.10.1 (`moment_migrator` + `moment_shadow`), phân quyền tối thiểu cho `moment_app` và tích hợp readiness check (`GET /api/health/ready`). Chưa triển khai API nghiệp vụ (Auth/Friends/Moments) và UI Flutter mới (thuộc Phase 07+).
+**Phase 07 · Midnight Violet** — Chiến lược **Flutter Web-First** (Web 1.0, Android 1.5, iOS 2.0). PostgreSQL `moment` đã triển khai đủ 22 bảng MVP, 13 enum, 28 FK, 49 CHECK và 66 index qua Prisma 7.10.1 (`moment_migrator` + `moment_shadow`), phân quyền tối thiểu cho `moment_app` và tích hợp readiness check (`GET /api/health/ready`). Giao diện Flutter Web có 21 màn hình, tiếng Việt và tiếng Anh, dùng thử với ảnh trong bộ nhớ trình duyệt. API nghiệp vụ tài khoản, bạn bè và ảnh chưa kết nối.
+
+[Trải nghiệm demo cục bộ](http://localhost:5173) sau khi khởi động Terminal 1 · [Hồ sơ Phase 07](docs/phase-07/00_INDEX.md) · [Hướng dẫn chạy và kiểm thử](docs/phase-07/12_DEVELOPER_GUIDE.md).
 
 ## Chạy hạ tầng cục bộ
 
@@ -22,7 +24,7 @@ Kiểm tra khi đang làm việc bằng `./scripts/verify-infra.sh --read-only`.
 
 | Khu vực | Đang có | Dự kiến |
 |---|---|---|
-| Flutter feature-first | Dart, Material 3, Android, iOS, Web Desktop và Web Mobile | Riverpod, GoRouter, Dio ở Phase 07 |
+| Flutter feature-first | Dart, Material 3, Riverpod, GoRouter, Web responsive | Kết nối API bằng Dio, Android và iOS |
 | NestJS Modular Monolith | Node.js 24, TypeScript strict, REST, Prisma 7, Jest, ESLint, Prettier | Model dữ liệu, Socket.IO và kho ảnh private |
 | Hạ tầng | Docker Compose, Caddy, PostgreSQL 17 và n8n với SQLite riêng | Tích hợp nghiệp vụ khi được duyệt |
 
@@ -51,16 +53,10 @@ cd ~/Projects/moment
 source ~/.config/moment/tools.bash
 cd frontend
 flutter pub get
-flutter run -d chrome --web-port 5173
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 5173 --dart-define=DEMO_MODE=true --no-web-resources-cdn
 ```
 
-Dùng `r` để hot reload và `q` để thoát. Muốn chạy Android, mở terminal tại frontend với Flutter trên PATH, chọn ID Android từ danh sách rồi nhập khi được hỏi.
-
-```bash
-flutter devices
-read -r -p "Android device ID > " device_id
-flutter run -d "$device_id"
-```
+Mở http://localhost:5173 và chọn **Trải nghiệm Demo**. Dùng dữ liệu giả. Ảnh riêng giữ trong bộ nhớ trang, tải lại sẽ khôi phục bộ mẫu. Dùng `q` để kết thúc. Bản qua Caddy ở 8080 tắt demo mặc định.
 
 ### Terminal 2 · NestJS
 
@@ -102,7 +98,7 @@ Sau khi cài dependency, chạy từ root.
 ./scripts/verify-all.sh
 ```
 
-Chạy riêng bằng `./scripts/verify-frontend.sh` hoặc `./scripts/verify-backend.sh`. Bản Web nằm ở `frontend/build/web/`. APK debug nằm ở `frontend/build/app/outputs/flutter-apk/app-debug.apk`. Các output này được Git bỏ qua.
+Chạy riêng bằng `./scripts/verify-frontend.sh` hoặc `./scripts/verify-backend.sh`. Bản Web nằm ở `frontend/build/web/`. Kiểm tra frontend mặc định chỉ build Web. Các output build được Git bỏ qua.
 
 ## Cổng và tài liệu
 

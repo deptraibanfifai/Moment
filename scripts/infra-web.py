@@ -16,7 +16,7 @@ WEB = BUILD / "web"
 STAMP = BUILD / ".moment-web.sha256"
 REQUIRED = ("index.html", "main.dart.js", "flutter_bootstrap.js")
 EXCLUDED = {"build", ".dart_tool", ".pub-cache", ".cache", "__pycache__", "node_modules"}
-FLAGS = ("build", "web", "--no-pub")
+FLAGS = ("build", "web", "--no-pub", "--release", "--no-web-resources-cdn")
 
 
 def blocked(message):
@@ -34,6 +34,9 @@ def files(root, exclude=()):
         yield root
         return
     for child in sorted(root.iterdir()):
+        # gen-l10n rebuilds these files from the tracked ARB sources during pub get.
+        if child == FRONTEND / "lib/l10n/generated" and not child.is_symlink():
+            continue
         if child.name not in exclude:
             yield from files(child, exclude)
 

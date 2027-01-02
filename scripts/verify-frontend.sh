@@ -13,6 +13,10 @@ flutter test --no-pub --reporter expanded
 python3 "$ROOT/scripts/infra-web.py" --force
 test -s build/web/index.html
 test -s build/web/main.dart.js
-flutter build apk --debug --no-pub
-test -s build/app/outputs/flutter-apk/app-debug.apk
-echo 'PASSED — Flutter, Web và APK debug.'
+echo 'PASSED — Flutter và Web.'
+if [[ "${1:-}" == --android ]]; then
+  moment_android
+  flutter build apk --debug --no-pub
+  test -s build/app/outputs/flutter-apk/app-debug.apk
+  echo 'PASSED — APK debug.'
+fi

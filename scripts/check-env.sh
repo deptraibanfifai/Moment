@@ -39,6 +39,9 @@ moment_flutter() {
   fi
   moment_require flutter
   moment_require dart
+}
+
+moment_android() {
   export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
   if [[ ! -d "$ANDROID_HOME/platforms/android-36" ]]; then
     echo 'BLOCKED — Kiểm tra ANDROID_HOME và Android SDK Platform 36.' >&2
@@ -54,7 +57,11 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   moment_flutter
   flutter --version
   dart --version
-  echo 'Android SDK Platform 36 có sẵn.'
+  if [[ -d "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}/platforms/android-36" ]]; then
+    echo 'Android SDK Platform 36 có sẵn.'
+  else
+    echo 'SKIPPED — Không cần SDK Android để chạy Web.'
+  fi
   if command -v google-chrome >/dev/null; then
     google-chrome --version
   else
