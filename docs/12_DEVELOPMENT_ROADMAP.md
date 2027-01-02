@@ -4,12 +4,15 @@
 
 ## Chọn phạm vi theo thời gian
 
+> **Cập nhật Phase 06.1.3 (31/12/2026) — Chiến lược Flutter Web-First chính thức:**
+> Chủ dự án chốt giữ Flutter/Dart nhưng **ưu tiên phát triển Web trước** cho Version 1.0 (Desktop Web, Mobile Web, Tablet Web, Responsive Design, PWA khi hỗ trợ, Camera trình duyệt, Gallery upload, Realtime, Web Notification khi được hỗ trợ). Android Application, Android Home Screen Widget và tích hợp native chuyển sang **Version 1.5**; iOS Application và WidgetKit sang **Version 2.0**. Lịch sử mốc ban đầu được giữ nguyên bên dưới để đối chiếu.
+
 | Mốc | Kết quả cho người dùng | Hoãn hoặc giới hạn |
 |---|---|---|
 | Demo C đề xuất | Web responsive, xác minh email qua n8n, hồ sơ nhỏ, bạn bè có chặn, camera và picker, caption, gửi đúng người, lịch sử, xóa và reaction qua REST | Dùng dữ liệu thử. Chưa mở cho người dùng thật. Chưa hứa push, realtime, widget hoàn chỉnh, khôi phục và xóa tài khoản tự phục vụ |
-| 1.0 · MVP đã yêu cầu | C cộng toàn bộ A của M0–6, M8 và M9. Có đa phiên, khôi phục, xóa, media hoàn chỉnh, lọc, realtime, thông báo cơ bản, n8n và Android widget | Web Desktop, Web Mobile, Android ưu tiên. iOS kiểm thử sau macOS. Web Push theo khả năng, không cam kết widget tức thì |
-| 1.5 | M7 chat và push tin nhắn, M10 streak và memories, bổ sung QR/link M3, lịch M5, widget nhiều kích thước, ghim và WidgetKit M9 | Cần macOS, Xcode và thiết bị để chốt iOS. Không đưa video recap vào album tháng |
-| 2.0 · backlog | M11 gồm video, hẹn giờ, Time Capsule, xem một lần, vị trí, thời tiết, FFmpeg, đa ngôn ngữ, cá nhân hóa và AI nếu phù hợp | Chọn từng thử nghiệm theo giá trị học tập, không cam kết tất cả |
+| 1.0 · Web-First MVP (cập nhật Phase 06.1.3) | C cộng toàn bộ A của M0–M6 và M8 cho **Desktop Web, Mobile Web, Tablet Web** (Responsive, PWA khi hỗ trợ, camera trình duyệt, gallery upload, realtime Socket.IO, Web Push/notification khi hỗ trợ, n8n). Chưa yêu cầu Android app hay widget ở 1.0 | Giữ nguyên mã nguồn Android/iOS trong monorepo nhưng hoãn build/kiểm thử Android app và Home Screen Widget sang 1.5 |
+| 1.5 · Android & Mở rộng | Android Application, Android Home Screen Widget (M9), Android Native Integration, M7 chat và push tin nhắn, M10 streak và memories, QR/link M3, lịch M5 | Chưa bao gồm iOS app và WidgetKit (chuyển sang 2.0) |
+| 2.0 · iOS & Backlog | iOS Application, iOS Widget (WidgetKit), native features nâng cao, cùng các thử nghiệm M11 (video, hẹn giờ, Time Capsule, xem một lần, vị trí, thời tiết, đa ngôn ngữ, AI nếu phù hợp) | Cần macOS, Xcode và thiết bị thật cho iOS. Chọn từng thử nghiệm theo giá trị học tập |
 
 Nếu thời gian chỉ đủ một học kỳ khoảng 14–16 tuần, nên chọn demo C, giữ nguyên kiểm tra quyền và bảo vệ token. Đề xuất làm prototype Android sớm nếu có thiết bị vì widget là điểm khác biệt và chứa rủi ro cao. Không gọi bản C là đã hoàn tất 1.0. Nếu hạn gấp hơn, giảm trang trí, bộ lọc và số nền tảng demo trước khi cắt an toàn dữ liệu.
 

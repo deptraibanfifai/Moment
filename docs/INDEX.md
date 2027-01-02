@@ -66,6 +66,6 @@ Phần trên giữ nguyên hồ sơ Phase 02 tại thời điểm lập. [Mục 
 
 [Phase 05.3](phase-05/13_FINAL_HARDENING.md) cập nhật cách kiểm tra secret khi chỉ còn volume, build lại Flutter Web và khôi phục sau lỗi.
 
-## Phase 06.1 · Prisma ORM và kết nối PostgreSQL
+## Phase 06 · Prisma ORM, Web-First Architecture và Database MVP
 
-[Mục lục Phase 06](phase-06/00_INDEX.md) giới thiệu Prisma Client, kết nối NestJS và phân quyền. Xem [lệnh kiểm tra](phase-06/04_PRISMA_DEVELOPER_COMMANDS.md) và [báo cáo triển khai](phase-06/05_PHASE_06_1_REPORT.md). Mô hình nghiệp vụ trong hồ sơ Phase 03 vẫn ở mức thiết kế.
+[Mục lục Phase 06](phase-06/00_INDEX.md) tổng hợp toàn bộ triển khai database MVP 1.0: [quyết định Web-First & rà soát thiết kế](phase-06/06_WEB_FIRST_AND_DESIGN_REVIEW.md), [Schema & ERD thực tế](phase-06/07_SCHEMA_AND_ERD.md), [Migration, phân quyền & hiệu năng](phase-06/08_MIGRATION_PRIVILEGES_AND_PERFORMANCE.md), [Seed, kiểm thử & backup](phase-06/09_TESTING_BACKUP_AND_COMMANDS.md) và [báo cáo tổng kết Phase 06](phase-06/10_PHASE_06_FINAL_REPORT.md). Tài liệu lịch sử Phase 06.1 được giữ nguyên trong cùng thư mục.

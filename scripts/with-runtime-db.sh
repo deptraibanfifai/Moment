@@ -6,8 +6,9 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/infra-common.sh"
 
 case "${1:-}" in
   check) command=(node dist/infrastructure/database/check.js) ;;
+  seed) command=(node dist/infrastructure/database/seed.js) ;;
   dev) command=(nest start --watch) ;;
-  *) infra_blocked 'Chọn check hoặc dev.' ;;
+  *) infra_blocked 'Chọn check, seed hoặc dev.' ;;
 esac
 
 unset POSTGRES_PASSWORD MOMENT_MIGRATION_PASSWORD N8N_ENCRYPTION_KEY \

@@ -20,11 +20,14 @@ function migrationUrl(value: string | undefined, database: string) {
   return value;
 }
 
+const targetDb =
+  process.env.MOMENT_TEST_DB === 'moment_test' ? 'moment_test' : 'moment';
+
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: { path: 'prisma/migrations' },
   datasource: {
-    url: migrationUrl(process.env.MIGRATION_DATABASE_URL, 'moment'),
+    url: migrationUrl(process.env.MIGRATION_DATABASE_URL, targetDb),
     shadowDatabaseUrl: migrationUrl(
       process.env.SHADOW_DATABASE_URL,
       'moment_shadow',

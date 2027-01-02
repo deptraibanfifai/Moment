@@ -12,8 +12,9 @@
 | D04 | Kho local private sau abstraction, có đường chuyển S3-compatible | Không phục vụ ảnh qua thư mục public, cần kế hoạch dọn và backup |
 | D05 | n8n self-hosted cho automation, NestJS nắm nghiệp vụ, quyền và DB | Tách credential, không gọi n8n từ UI, không dùng n8n truy cập DB nghiệp vụ |
 | D06 | Ubuntu, Docker Engine, Docker Compose, Caddy, Git/GitHub. Nginx giữ nguyên cổng 80 | Dự kiến Caddy 8080, Web 5173, API 3000, PostgreSQL 5432, n8n 5678 |
-| D07 | 1.0 gồm widget Android cơ bản, realtime và thông báo. 1.5 mở rộng social, widget iOS và memories. 2.0 là backlog nâng cao | Bản rút gọn chỉ là đề xuất demo trung gian. Không đổi phạm vi đã giao |
+| D07 | 1.0 gồm widget Android cơ bản, realtime và thông báo. 1.5 mở rộng social, widget iOS và memories. 2.0 là backlog nâng cao | Bản rút gọn chỉ là đề xuất demo trung gian. *(Lịch sử Phase 02 — được cập nhật bởi D09 ở Phase 06.1.3)* |
 | D08 | Chỉ phân tích, tài liệu và Mermaid ở Phase 02 | Không sinh ứng dụng, schema, migration, ERD, cấu hình runtime hoặc workflow thực |
+| D09 | **Phase 06.1.3 (31/12/2026) — Flutter Web-First:** Giữ Flutter, Riverpod, GoRouter, Dio, NestJS, PostgreSQL, Prisma, Socket.IO, n8n, Docker, Caddy. **Version 1.0** ưu tiên Desktop Web, Mobile Web, Tablet Web, Responsive, PWA (khi hỗ trợ), camera trình duyệt, gallery upload, realtime, Web notification (khi hỗ trợ). **Version 1.5** gồm Android app, Android Home Screen Widget, Android native. **Version 2.0** gồm iOS app, iOS Widget, native nâng cao | Giữ nguyên source Android/iOS trong repo nhưng không build APK/chạy Gradle/cài NDK trong Phase 06. Schema DB phải hỗ trợ đa nền tảng (hỗ trợ cả Web Push subscription lẫn device token metadata cho 1.5/2.0), không phụ thuộc riêng Android |
 
 ## Câu hỏi ưu tiên trước thiết kế dữ liệu
 

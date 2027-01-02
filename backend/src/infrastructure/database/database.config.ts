@@ -5,9 +5,13 @@ export function runtimeDatabase(env: NodeJS.ProcessEnv) {
   const database = env.MOMENT_DB_NAME ?? 'moment';
   const host = env.MOMENT_DB_HOST ?? '127.0.0.1';
   const port = env.MOMENT_DB_PORT ?? '5432';
+  const allowedDatabase =
+    database === 'moment' ||
+    (env.NODE_ENV === 'test' && database === 'moment_test');
+
   if (
     user !== 'moment_app' ||
-    database !== 'moment' ||
+    !allowedDatabase ||
     !['localhost', '127.0.0.1', 'postgres'].includes(host) ||
     !/^[1-9]\d{0,4}$/.test(port) ||
     Number(port) > 65535
