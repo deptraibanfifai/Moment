@@ -8,6 +8,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/infra-common.sh"
 infra_init
 infra_check_secrets admin
 
+umask 077
 BACKUP_DIR="${MOMENT_BACKUP_DIR:-$HOME/.local/share/moment/backups}"
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"

@@ -51,3 +51,7 @@ Chạy trong `backend/` sau khi `source ~/.config/moment/node.bash`:
 | `npm run db:test` | Chạy toàn bộ test tích hợp DB trên `moment_test` độc lập |
 | `npm run db:seed` | Nạp dữ liệu mẫu phát triển (idempotent, khi chủ động cần) |
 | `npm run db:verify` | Chạy chuỗi `validate`, `generate`, `db:check`, `migrate:status` |
+
+### Bàn giao
+
+Test DB tạo một container PostgreSQL 17 riêng trên tmpfs, dùng cổng loopback do Docker cấp và mật khẩu mới cho mỗi lượt. Script dùng image postgres:17.12-bookworm đã có trên máy. Quyền ứng dụng được áp dụng trong một transaction. Đã phục hồi toàn bộ một bản backup Moment trên cluster cô lập khác và đối chiếu nội dung cả 23 bảng public, gồm lịch sử Prisma.
